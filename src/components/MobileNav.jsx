@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Check, Menu, Search, X } from "lucide-react";
+import BloodDrop from "./BloodDrop.jsx";
 import { LESSONS } from "../data/lessons.js";
 import { PRIMARY_NAV, TAIL_NAV } from "../data/nav.js";
 import { countDone } from "../lib/progress.js";
@@ -42,9 +43,7 @@ export default function MobileNav({ open, onOpen, onClose, route, progress, onOp
         style={{ paddingTop: "var(--safe-top)" }}
       >
         <a href="#/" className="flex items-center gap-2.5" aria-label="Learn Blood home">
-          <span className="flex h-6 w-6 items-center justify-center rounded-[3px] bg-red text-[12px] font-bold text-white">
-            B
-          </span>
+          <BloodDrop className="h-6 w-6" />
           <span className="wordmark text-[18px] text-white">LEARN BLOOD</span>
         </a>
         <div className="flex items-center gap-2">

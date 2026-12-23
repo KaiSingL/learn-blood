@@ -1,4 +1,5 @@
 import { ExternalLink } from "lucide-react";
+import BloodDrop from "./BloodDrop.jsx";
 import { CHEATSHEET } from "../data/cheatsheet.js";
 import { LESSONS } from "../data/lessons.js";
 import { navigate } from "../lib/router.js";
@@ -9,7 +10,7 @@ export default function Footer() {
       <div className="flex flex-col justify-between gap-6 sm:flex-row">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
-            <span className="h-2.5 w-2.5 rounded-[2px] bg-red" />
+            <BloodDrop className="h-4 w-4" />
             <span className="wordmark text-[18px] text-white">LEARN BLOOD</span>
           </div>
           <p className="max-w-[52ch] text-[11.5px] leading-[1.65] text-muted">

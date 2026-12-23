@@ -1,4 +1,5 @@
 import { Check, Search } from "lucide-react";
+import BloodDrop from "./BloodDrop.jsx";
 import { LESSONS } from "../data/lessons.js";
 import { PRIMARY_NAV, TAIL_NAV } from "../data/nav.js";
 import { countDone } from "../lib/progress.js";
@@ -42,9 +43,7 @@ export default function Sidebar({ route, progress, onOpenPalette, onResetAll }) 
         className="flex h-16 shrink-0 items-center gap-3 border-b border-hairline px-5"
         aria-label="Learn Blood home"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-[3px] bg-red text-[13px] font-bold text-white">
-          B
-        </span>
+        <BloodDrop className="h-7 w-7" />
         <span>
           <span className="wordmark block text-[19px] leading-none text-white">LEARN BLOOD</span>
           <span className="mt-[3px] block text-[9.5px] uppercase tracking-[0.16em] text-pink">
