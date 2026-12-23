@@ -1,0 +1,235 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0a0a0a;
+  --surface: #140d12;
+  --panel: #2a1626;
+  --panel-2: #4c1f2e;
+  --ink: #fff3ec;
+  --white: #ffffff;
+  --muted: #b5a6ac;
+  --faint: #786970;
+  --red: #dc1f3a;
+  --pink: #ff93ae;
+  --yellow: #ffe6a3;
+  --purple: #c5b0ce;
+  --hairline: rgba(230, 230, 230, 0.14);
+  --hairline-soft: rgba(230, 230, 230, 0.08);
+  --gutter: clamp(16px, 4vw, 48px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color-scheme: dark;
+    scrollbar-color: var(--panel-2) var(--bg);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-variant-ligatures: none;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  ::selection {
+    background: var(--red);
+    color: var(--white);
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--panel-2);
+    border-radius: 2px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--bg);
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .wordmark {
+    font-family: "Anton", Impact, "Arial Narrow Bold", sans-serif;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .rule {
+    height: 1px;
+    width: 28px;
+    background: var(--red);
+    display: inline-block;
+  }
+
+  .hairline-t {
+    border-top: 1px solid var(--hairline);
+  }
+
+  .hairline-b {
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .hairline-r {
+    border-right: 1px solid var(--hairline);
+  }
+
+  .hairline {
+    border: 1px solid var(--hairline);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border: 1px solid var(--hairline);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 4px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: color 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out;
+  }
+
+  .btn:hover {
+    border-color: rgba(230, 230, 230, 0.32);
+    background: var(--panel);
+    color: var(--white);
+  }
+
+  .btn-red {
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--white);
+    font-weight: 600;
+  }
+
+  .btn-red:hover {
+    background: #c11931;
+    border-color: #c11931;
+    color: var(--white);
+  }
+
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.7em;
+    padding: 0.14em 0.45em;
+    border: 1px solid var(--hairline);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--bg);
+    font-size: 9.5px;
+    line-height: 1.45;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .main-gutter {
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+  }
+}
+
+/* Blood syntax highlighting tokens adapted from blood-lang.org/Home.css */
+.tk-k {
+  color: #dc1f3a;
+}
+.tk-t {
+  color: #c5b0ce;
+}
+.tk-a {
+  color: #ff93ae;
+}
+.tk-f {
+  color: #ffffff;
+}
+.tk-s,
+.tk-n {
+  color: #ffe6a3;
+}
+.tk-p {
+  color: #84777d;
+}
+.tk-c {
+  color: #7d6f76;
+  font-style: italic;
+}
+
+pre.code {
+  tab-size: 4;
+}
+
+.anim-fade-in {
+  animation: anim-fade-in 150ms ease-out both;
+}
+
+.anim-slide-in-left {
+  animation: anim-slide-in-left 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes anim-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes anim-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
