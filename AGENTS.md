@@ -1,0 +1,39 @@
+# AGENTS.md - learn-blood
+
+Working guide for maintaining and extending the Learn Blood course site.
+
+## Repository map
+
+- `index.html`: document head, favicon, Google Fonts (`Anton` + `IBM Plex Mono`), root mount.
+- `vite.config.js`: Vite + React + `vite-plugin-singlefile` (outputs one `dist/index.html`, dev port `5181`).
+- `tailwind.config.js` & `src/index.css`: `blood-lang.org` dark palette (`#0a0a0a` ground, `#dc1f3a` red, `#fff3ec` ink, `#ff93ae` pink, `#ffe6a3` yellow, `#c5b0ce` purple, `#2a1626` / `#4c1f2e` panels, low-alpha `#e6e6e6` hairlines) and Blood syntax token classes (`.tk-*`).
+- `src/App.jsx`: top-level shell, hash routing, keyboard shortcuts (`Cmd/Ctrl+K`, `/`), progress state.
+- `src/data/lessons.js`: the 12 lessons (`id`, `title`, `tagline`, `source`, `hero`, `sections`, `quiz`, `checklist`).
+- `src/data/cheatsheet.js`: syntax reference rows linked back to lessons.
+- `src/data/rules.js`: "What is different from Rust" items and overview summary bullets.
+- `src/data/nav.js`: sidebar and mobile navigation groups.
+- `src/lib/`:
+  - `router.js`: hash router (`#/` , `#/rules`, `#/lessons`, `#/lesson/:id`, `#/cheatsheet`).
+  - `progress.js` & `useProgress.js`: localStorage lesson completion state.
+  - `quizStorage.js`: localStorage persistence for quiz answers.
+  - `prose.jsx`: renders inline backtick code spans inside prose strings.
+  - `highlight.jsx`: lightweight Blood and x86-64 assembly syntax highlighter.
+- `src/components/`: UI views and reusable blocks (`Overview`, `Rules`, `Lessons`, `LessonCard`, `Cheatsheet`, `SearchPalette`, `Sidebar`, `MobileNav`, `CodeBlock`, `Quiz`, `Kbd`, `PageHeader`, `Footer`).
+- `tests/`:
+  - `content.test.js`: verifies all 12 lessons, required fields, non-empty code strings, valid quiz indices, and absence of em dashes.
+  - `smoke.test.jsx`: server-renders `App` and major pages, verifies router/progress helpers, and checks `dist/index.html` when built.
+
+## Content-honesty rules (non-negotiable)
+
+1. **Source every snippet.** Every Blood code sample must come from `https://blood-lang.org/` (including its checked `*.blood.txt` examples) or `https://github.com/anomalyco/blood` (`docs/guide/*.md`, `docs/blood-style.md`, `docs/blood-defaults.md`, `docs/targets.md`, `README.md`), verbatim or minimally trimmed. Never invent Blood syntax, standard library functions, or APIs. If an API cannot be sourced, omit it.
+2. **Keep the pre-alpha status clear.** Blood is early pre-alpha with unaudited cryptography/TLS and no backward compatibility before 1.0. Keep the disclaimer visible on the Overview page with links to `blood-lang.org` and `github.com/anomalyco/blood`.
+3. **Never fake a compiler or playground.** Code blocks are read-only with a Copy button only. Do not add a Run button unless a real Blood compiler target is wired in.
+4. **Stay accurate on platform support.** Do not claim OS or browser support beyond what `blood-lang.org` and `docs/targets.md` state (macOS Apple Silicon, Linux, browser WebAssembly / `ui.web`).
+5. **Copy style.** Plain English, short paragraphs, no emoji, and no em dashes (`\u2014`). Use inline backticks for code inside prose strings.
+
+## How to add or update a lesson
+
+1. Verify every Blood snippet against `blood-lang.org` or `anomalyco/blood/docs/guide/`.
+2. Add or edit the lesson object in `src/data/lessons.js` with `id`, `title`, `tagline`, `source`, `hero`, `sections` (`{ heading, body, code?, lang? }`), `quiz` (`{ q, choices, answer, why }`), and `checklist`.
+3. Update `src/data/cheatsheet.js` if the lesson introduces new syntax rows, and update `tests/content.test.js` if the lesson count changes.
+4. Run `bun run build && bun test` before committing.
