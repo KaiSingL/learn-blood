@@ -21,7 +21,7 @@ function NavItem({ item, active, onClick }) {
       }
     >
       <span className="flex min-w-0 items-center gap-2.5">
-        <span className={"text-[10px] " + (active ? "text-red" : "text-faint")}>{item.num}</span>
+        <span className={"text-[10px] " + (active ? "text-pink" : "text-faint")}>{item.num}</span>
         <span className="truncate text-[12.5px] font-medium">{item.label}</span>
       </span>
       {active ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red" /> : null}
@@ -116,7 +116,7 @@ export default function Sidebar({ route, progress, onOpenPalette, onResetAll }) 
                       : "border-transparent text-muted hover:border-hairline-soft hover:bg-panel/35 hover:text-ink")
                   }
                 >
-                  <span className={"w-5 shrink-0 text-[10.5px] " + (active ? "text-red" : "text-faint")}>
+                  <span className={"w-5 shrink-0 text-[10.5px] " + (active ? "text-pink" : "text-faint")}>
                     {String(lesson.id).padStart(2, "0")}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[11.5px] leading-[1.35]">
@@ -159,7 +159,7 @@ export default function Sidebar({ route, progress, onOpenPalette, onResetAll }) 
             <button
               type="button"
               onClick={onResetAll}
-              className="uppercase tracking-wider text-muted transition-colors hover:text-red"
+              className="uppercase tracking-wider text-muted transition-colors hover:text-pink"
               aria-label="Reset all progress, answers, models, and reviews"
             >
               Reset all

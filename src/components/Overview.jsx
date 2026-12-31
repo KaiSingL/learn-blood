@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowRight, Check, ChevronRight, ExternalLink, Terminal } from "lucide-react";
 import { CHEATSHEET } from "../data/cheatsheet.js";
 import { LESSONS } from "../data/lessons.js";
@@ -5,6 +6,7 @@ import { OVERVIEW_BULLETS } from "../data/rules.js";
 import { dueReviews, readLearningLoop } from "../lib/learningLoop.js";
 import { countDone } from "../lib/progress.js";
 import { Prose } from "../lib/prose.jsx";
+import { QUIZ_RESET_EVENT } from "../lib/quizStorage.js";
 import { navigate } from "../lib/router.js";
 import CodeBlock from "./CodeBlock.jsx";
 import { ReviewQueue } from "./LearningLoop.jsx";
@@ -22,8 +24,23 @@ export default function Overview({ progress }) {
     return lesson.id;
   });
   const done = countDone(progress.completed, ids);
-  const dueCount =
-    typeof window === "undefined" ? 0 : dueReviews(readLearningLoop(window.localStorage)).length;
+  // Lifted review state: grading in the queue below updates this count and
+  // the Review now button in the same render, instead of leaving a stale
+  // count pointing at a queue that no longer exists.
+  const [loopState, setLoopState] = useState(function () {
+    if (typeof window === "undefined") return { models: {}, reviews: [] };
+    return readLearningLoop(window.localStorage);
+  });
+  useEffect(function () {
+    function reread() {
+      setLoopState(readLearningLoop(window.localStorage));
+    }
+    window.addEventListener(QUIZ_RESET_EVENT, reread);
+    return function () {
+      window.removeEventListener(QUIZ_RESET_EVENT, reread);
+    };
+  }, []);
+  const dueCount = dueReviews(loopState).length;
   const next = (function () {
     for (let i = 0; i < LESSONS.length; i += 1) {
       if (!progress.isDone(LESSONS[i].id)) return LESSONS[i];
@@ -162,7 +179,7 @@ export default function Overview({ progress }) {
         </div>
       </section>
 
-      <ReviewQueue />
+      <ReviewQueue state={loopState} onStateChange={setLoopState} />
 
       <section className="space-y-5 border-b border-hairline pb-10">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -192,7 +209,7 @@ export default function Overview({ progress }) {
             {OVERVIEW_BULLETS.map(function (item) {
               return (
                 <li key={item.label} className="px-4 py-3.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-red">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-pink">
                     {item.label}
                   </div>
                   <p className="mt-1 text-[12.5px] leading-[1.8] text-ink/85">
@@ -257,7 +274,7 @@ export default function Overview({ progress }) {
                     "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] border text-[10.5px] font-semibold " +
                     (complete
                       ? "border-yellow/50 bg-panel2 text-yellow"
-                      : "border-hairline bg-ground text-red")
+                      : "border-hairline bg-ground text-pink")
                   }
                 >
                   {complete ? <Check size={12} /> : String(lesson.id).padStart(2, "0")}
@@ -272,7 +289,7 @@ export default function Overview({ progress }) {
                 </span>
                 <ChevronRight
                   size={14}
-                  className="mt-1 shrink-0 text-faint transition-colors group-hover:text-red"
+                  className="mt-1 shrink-0 text-faint transition-colors group-hover:text-pink"
                 />
               </button>
             );

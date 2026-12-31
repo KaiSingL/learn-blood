@@ -25,7 +25,8 @@
   html {
     background: var(--bg);
     color-scheme: dark;
-    scrollbar-color: var(--panel-2) var(--bg);
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
@@ -61,12 +62,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--panel-2);
+    background: transparent;
     border-radius: 2px;
   }
 
   ::-webkit-scrollbar-track {
-    background: var(--bg);
+    background: transparent;
   }
 
   button,
@@ -238,31 +239,53 @@ pre.code {
   }
 }
 
-/* Keep scrollbars out of every reading surface until the area is used:
-   sidebar, mobile drawer, search results, lesson body, code and diagram
-   areas all reveal on hover, focus within, or active scrolling only. */
+/* Keep scrollbars out of every reading surface until the area is used.
+   This covers the page itself, every textarea, the sidebar, mobile drawer,
+   search results, lesson body, code and diagram areas. Reveal on hover,
+   focus within, or active scrolling (.is-scrolling, set by
+   src/lib/scrollbars.js for scroll, wheel, touch and keyboard scrolling).
+   The page scrollbar has no hover reveal: the pointer is always over the
+   page, so it shows only while scrolling is actually happening. */
+html,
+textarea,
 .scrollbar-auto-hide {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
 }
+html.is-scrolling,
+textarea:hover,
+textarea:focus,
+textarea.is-scrolling,
 .scrollbar-auto-hide:hover,
 .scrollbar-auto-hide:focus-within,
-.scrollbar-auto-hide:active {
+.scrollbar-auto-hide:active,
+.scrollbar-auto-hide.is-scrolling {
   scrollbar-color: rgb(220 31 58 / 0.55) transparent;
 }
+html::-webkit-scrollbar,
+textarea::-webkit-scrollbar,
 .scrollbar-auto-hide::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
+html::-webkit-scrollbar-thumb,
+textarea::-webkit-scrollbar-thumb,
 .scrollbar-auto-hide::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: transparent;
 }
+html.is-scrolling::-webkit-scrollbar-thumb,
+textarea:hover::-webkit-scrollbar-thumb,
+textarea:focus::-webkit-scrollbar-thumb,
+textarea.is-scrolling::-webkit-scrollbar-thumb,
 .scrollbar-auto-hide:hover::-webkit-scrollbar-thumb,
 .scrollbar-auto-hide:focus-within::-webkit-scrollbar-thumb,
-.scrollbar-auto-hide:active::-webkit-scrollbar-thumb {
+.scrollbar-auto-hide:active::-webkit-scrollbar-thumb,
+.scrollbar-auto-hide.is-scrolling::-webkit-scrollbar-thumb {
   background: rgb(220 31 58 / 0.55);
 }
+html::-webkit-scrollbar-track,
+textarea::-webkit-scrollbar-track,
 .scrollbar-auto-hide::-webkit-scrollbar-track {
   background: transparent;
 }

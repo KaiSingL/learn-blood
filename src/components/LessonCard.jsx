@@ -6,13 +6,15 @@ import { QUIZ_RESET_EVENT } from "../lib/quizStorage.js";
 import {
   clampStep,
   readExerciseChecks,
+  readExerciseCode,
   readStep,
   writeExerciseChecks,
+  writeExerciseCode,
   writeStep,
 } from "../lib/stepStorage.js";
 import CodeBlock from "./CodeBlock.jsx";
 import Diagram from "./Diagram.jsx";
-import { MyModel, MysteryPrediction, scheduleWrongAnswer } from "./LearningLoop.jsx";
+import { MyModel, MysteryPrediction, recordQuizAnswer } from "./LearningLoop.jsx";
 import Quiz from "./Quiz.jsx";
 
 // One focused step at a time: Mystery, Usage first, one Concept per step,
@@ -44,6 +46,14 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
     if (typeof window === "undefined") return [];
     return readExerciseChecks(window.localStorage, lesson.id);
   });
+  // Embedded exercise editor: starts from the sourced hero sample so coding
+  // starts immediately in this step, and the draft persists per lesson.
+  const [exerciseCode, setExerciseCode] = useState(function () {
+    if (typeof window === "undefined") return lesson.hero;
+    const stored = readExerciseCode(window.localStorage, lesson.id);
+    return stored === null ? lesson.hero : stored;
+  });
+  const [codeCopied, setCodeCopied] = useState(false);
   const bodyRef = useRef(null);
   const step = steps[clampStep(stepIndex, steps.length)];
   const done = progress.isDone(lesson.id);
@@ -88,6 +98,7 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
     function () {
       function reread() {
         setTicks([]);
+        setExerciseCode(lesson.hero);
         setShowReference(false);
         setStepIndex(0);
         if (bodyRef.current) bodyRef.current.scrollTo({ top: 0, behavior: "auto" });
@@ -97,7 +108,7 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
         window.removeEventListener(QUIZ_RESET_EVENT, reread);
       };
     },
-    []
+    [lesson.hero]
   );
 
   function toggleTick(item) {
@@ -177,15 +188,20 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
                   onClick={function () {
                     goToStep(index);
                   }}
-                  className={
-                    "h-1.5 min-w-0 flex-1 rounded-full transition-colors " +
-                    (index === stepIndex
-                      ? "bg-red"
-                      : index < stepIndex
-                        ? "bg-yellow/60"
-                        : "bg-panel2 hover:bg-muted/50")
-                  }
-                />
+                  className="group flex h-6 min-w-0 flex-1 items-center"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={
+                      "h-1.5 w-full rounded-full transition-colors " +
+                      (index === stepIndex
+                        ? "bg-red"
+                        : index < stepIndex
+                          ? "bg-yellow/60"
+                          : "bg-panel2 group-hover:bg-muted/50")
+                    }
+                  />
+                </button>
               );
             })}
           </div>
@@ -200,7 +216,7 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
 
         {step.id === "usage" ? (
           <div>
-            <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-red">
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-pink">
               Usage first: the spelling you will meet
             </div>
             <p className="mb-4 max-w-prose text-[13px] leading-[1.85] text-ink/85">
@@ -253,13 +269,12 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
                         id={"lesson-" + lesson.id + "-concept-" + step.conceptIndex}
                         label="Quick check"
                         onAnswer={function (item, correct) {
-                          if (!correct) {
-                            scheduleWrongAnswer(
-                              lesson.id,
-                              "lesson-" + lesson.id + "-concept-" + step.conceptIndex,
-                              item
-                            );
-                          }
+                          recordQuizAnswer(
+                            lesson.id,
+                            "lesson-" + lesson.id + "-concept-" + step.conceptIndex,
+                            item,
+                            correct
+                          );
                         }}
                       />
                     </div>
@@ -272,7 +287,7 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
         {step.id === "exercise" ? (
           <div>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-red">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-pink">
                 Exercise: do it in a local project
               </span>
               <button
@@ -291,10 +306,94 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
             <p className="max-w-prose text-[13.5px] leading-[1.9] text-ink/90">
               <Prose text={getExercise(lesson.id) || ""} />
             </p>
+
+            <div className="mt-5">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor={"exercise-code-" + lesson.id}
+                  className="text-[10px] uppercase tracking-[0.14em] text-muted"
+                >
+                  Write it here: edit the sourced sample
+                </label>
+                <span className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={function () {
+                      setExerciseCode(lesson.hero);
+                      if (typeof window !== "undefined") {
+                        writeExerciseCode(window.localStorage, lesson.id, lesson.hero);
+                      }
+                    }}
+                    className="text-[10px] uppercase tracking-wide text-muted transition-colors hover:text-white"
+                  >
+                    Reset to sample
+                  </button>
+                  <button
+                    type="button"
+                    onClick={function () {
+                      function done() {
+                        setCodeCopied(true);
+                        window.setTimeout(function () {
+                          setCodeCopied(false);
+                        }, 1200);
+                      }
+                      function fallback() {
+                        const area = document.getElementById("exercise-code-" + lesson.id);
+                        if (!area) return;
+                        area.focus();
+                        area.select();
+                        try {
+                          if (document.execCommand("copy")) done();
+                        } catch (err) {
+                          // Selection stays visible so the learner can copy manually.
+                        }
+                      }
+                      if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(exerciseCode).then(done, fallback);
+                      } else {
+                        fallback();
+                      }
+                    }}
+                    className="text-[10px] uppercase tracking-wide text-pink transition-colors hover:text-white"
+                  >
+                    {codeCopied ? "Copied" : "Copy my code"}
+                  </button>
+                </span>
+              </div>
+              <textarea
+                id={"exercise-code-" + lesson.id}
+                value={exerciseCode}
+                spellCheck={false}
+                rows={12}
+                aria-label={"Exercise code for lesson " + lesson.id}
+                onChange={function (event) {
+                  setExerciseCode(event.target.value);
+                  if (typeof window !== "undefined") {
+                    writeExerciseCode(window.localStorage, lesson.id, event.target.value);
+                  }
+                }}
+                onKeyDown={function (event) {
+                  if (event.key !== "Tab") return;
+                  event.preventDefault();
+                  const area = event.currentTarget;
+                  const start = area.selectionStart;
+                  const next =
+                    exerciseCode.slice(0, start) + "    " + exerciseCode.slice(area.selectionEnd);
+                  setExerciseCode(next);
+                  if (typeof window !== "undefined") {
+                    writeExerciseCode(window.localStorage, lesson.id, next);
+                  }
+                  window.requestAnimationFrame(function () {
+                    area.selectionStart = start + 4;
+                    area.selectionEnd = start + 4;
+                  });
+                }}
+                className="scrollbar-auto-hide w-full resize-y rounded-panel border border-hairline bg-ground px-3.5 py-3 text-[12.5px] leading-[1.8] text-ink outline-none focus:border-red/60"
+              />
+            </div>
+
             <p className="mt-3 max-w-prose text-[11.5px] leading-[1.8] text-muted">
-              Self-check only: this site cannot compile or grade Blood, so nothing here marks your
-              code right or wrong. Run it locally with `blood check` and `blood test`, then tick
-              each criterion you can honestly claim.
+              <Prose text="No Run button, on purpose: this site has no Blood compiler, so nothing here compiles or grades your code. Copy it into a local project, run `blood check` and `blood test` there, then tick each criterion you can honestly claim." />
             </p>
 
             <fieldset className="mt-5">
@@ -367,9 +466,7 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
             id={"lesson-" + lesson.id + "-quiz"}
             label={"Lesson " + String(lesson.id).padStart(2, "0") + " check"}
             onAnswer={function (item, correct) {
-              if (!correct) {
-                scheduleWrongAnswer(lesson.id, "lesson-" + lesson.id + "-quiz", item);
-              }
+              recordQuizAnswer(lesson.id, "lesson-" + lesson.id + "-quiz", item, correct);
             }}
           />
         ) : null}

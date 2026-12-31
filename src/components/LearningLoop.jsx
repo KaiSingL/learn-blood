@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { getMystery } from "../data/learning.js";
 import {
+  clearStageZeroReview,
   dueReviews,
   gradeReview,
   readLearningLoop,
@@ -32,12 +33,25 @@ export function scheduleWrongAnswer(lessonId, quizId, item) {
   });
 }
 
+// One entry point for every quiz answer: a miss schedules review for
+// tomorrow, a correct answer cancels a fresh stage 0 review from an earlier
+// miss, and a review already advanced past stage 0 is left alone.
+export function recordQuizAnswer(lessonId, quizId, item, correct) {
+  if (!correct) {
+    scheduleWrongAnswer(lessonId, quizId, item);
+    return;
+  }
+  updateLoop(function (state) {
+    return clearStageZeroReview(state, "question:" + quizId + ":" + item.q);
+  });
+}
+
 export function MysteryPrediction({ lesson }) {
   const mystery = getMystery(lesson.id);
   if (!mystery) return null;
   return (
     <div>
-      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-red">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-pink">
         Mystery first: predict before you read
       </div>
       <p className="mb-4 max-w-prose text-[13px] leading-[1.85] text-ink/85">
@@ -49,7 +63,7 @@ export function MysteryPrediction({ lesson }) {
         id={"lesson-" + lesson.id + "-mystery"}
         label={"Lesson " + lesson.id + " mystery"}
         onAnswer={function (item, correct) {
-          if (!correct) scheduleWrongAnswer(lesson.id, "lesson-" + lesson.id + "-mystery", item);
+          recordQuizAnswer(lesson.id, "lesson-" + lesson.id + "-mystery", item, correct);
         }}
       />
     </div>
@@ -61,13 +75,19 @@ export function MyModel({ lesson }) {
     if (typeof window === "undefined") return "";
     return readLearningLoop(window.localStorage).models[String(lesson.id)] || "";
   });
-  const [saved, setSaved] = useState(false);
+  const [savedModel, setSavedModel] = useState(function () {
+    if (typeof window === "undefined") return "";
+    return readLearningLoop(window.localStorage).models[String(lesson.id)] || "";
+  });
+  const [savedStatus, setSavedStatus] = useState("");
 
   useEffect(
     function () {
       function reread() {
-        setText(readLearningLoop(window.localStorage).models[String(lesson.id)] || "");
-        setSaved(false);
+        const model = readLearningLoop(window.localStorage).models[String(lesson.id)] || "";
+        setText(model);
+        setSavedModel(model);
+        setSavedStatus("");
       }
       window.addEventListener(QUIZ_RESET_EVENT, reread);
       return function () {
@@ -79,25 +99,38 @@ export function MyModel({ lesson }) {
 
   function save() {
     const model = text.trim();
-    updateLoop(function (state) {
-      let next = saveModel(state, lesson.id, model);
-      if (model) {
-        next = scheduleReview(next, {
-          id: "model:" + lesson.id,
-          lessonId: lesson.id,
-          kind: "model",
-          prompt: "Explain Lesson " + lesson.id + ", " + lesson.title + ", in your own model.",
-          answer: model,
-        });
-      }
-      return next;
-    });
-    setSaved(true);
+    if (typeof window === "undefined") return;
+    const current = readLearningLoop(window.localStorage);
+    const previous = current.models[String(lesson.id)] || "";
+    let next = saveModel(current, lesson.id, model);
+    // Reschedule only when the model actually changed. Re-saving the same
+    // words must not reset an earned review stage back to tomorrow, and
+    // clearing the model clears its review inside saveModel.
+    if (model && model !== previous) {
+      next = scheduleReview(next, {
+        id: "model:" + lesson.id,
+        lessonId: lesson.id,
+        kind: "model",
+        prompt: "Explain Lesson " + lesson.id + ", " + lesson.title + ", in your own model.",
+        answer: model,
+      });
+    }
+    writeLearningLoop(window.localStorage, next);
+    setSavedModel(model);
+    setSavedStatus(
+      !model
+        ? "Cleared: review removed"
+        : model === previous
+          ? "Saved: review unchanged"
+          : "Saved: recall tomorrow"
+    );
   }
+
+  const clearing = !text.trim() && savedModel.length > 0;
 
   return (
     <div>
-      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-red">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-pink">
         My model: say it without the lesson's words
       </div>
       <p className="mb-3 max-w-prose text-[13px] leading-[1.85] text-ink/85">
@@ -112,24 +145,24 @@ export function MyModel({ lesson }) {
         value={text}
         onChange={function (event) {
           setText(event.target.value);
-          setSaved(false);
+          setSavedStatus("");
         }}
         rows={3}
         placeholder="My model: ..."
-        className="w-full resize-y rounded-panel border border-hairline bg-surface px-3 py-2.5 text-[13px] leading-[1.8] text-ink outline-none placeholder:text-faint focus:border-red/60"
+        className="scrollbar-auto-hide w-full resize-y rounded-panel border border-hairline bg-surface px-3 py-2.5 text-[13px] leading-[1.8] text-ink outline-none placeholder:text-faint focus:border-red/60"
       />
       <div className="mt-2 flex items-center gap-3">
         <button
           type="button"
           onClick={save}
-          disabled={!text.trim()}
+          disabled={!text.trim() && !savedModel}
           className="btn h-8 px-3 disabled:opacity-40"
         >
-          Save my model
+          {clearing ? "Clear my model" : "Save my model"}
         </button>
-        {saved ? (
+        {savedStatus ? (
           <span className="text-[10px] uppercase tracking-wide text-yellow" role="status">
-            Saved: recall tomorrow
+            {savedStatus}
           </span>
         ) : null}
       </div>
@@ -137,23 +170,37 @@ export function MyModel({ lesson }) {
   );
 }
 
-export function ReviewQueue() {
-  const [state, setState] = useState(function () {
+// State can be lifted by the parent (Overview does this so its due count
+// and Review now button stay in step with grading here). Without props the
+// queue owns its state as before.
+export function ReviewQueue({ state: liftedState, onStateChange }) {
+  const [ownState, setOwnState] = useState(function () {
     if (typeof window === "undefined") return { models: {}, reviews: [] };
     return readLearningLoop(window.localStorage);
   });
   const [revealed, setRevealed] = useState({});
+  const state = liftedState || ownState;
 
-  useEffect(function () {
-    function reread() {
-      setState(readLearningLoop(window.localStorage));
-      setRevealed({});
-    }
-    window.addEventListener(QUIZ_RESET_EVENT, reread);
-    return function () {
-      window.removeEventListener(QUIZ_RESET_EVENT, reread);
-    };
-  }, []);
+  function setState(next) {
+    setOwnState(next);
+    if (onStateChange) onStateChange(next);
+  }
+
+  useEffect(
+    function () {
+      function reread() {
+        setState(readLearningLoop(window.localStorage));
+        setRevealed({});
+      }
+      window.addEventListener(QUIZ_RESET_EVENT, reread);
+      return function () {
+        window.removeEventListener(QUIZ_RESET_EVENT, reread);
+      };
+    },
+    // setState forwards to the parent on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [onStateChange]
+  );
 
   const due = dueReviews(state);
   if (due.length === 0) return null;
@@ -166,7 +213,7 @@ export function ReviewQueue() {
 
   return (
     <section id="review-queue" aria-label="Review queue">
-      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-red">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-pink">
         Review queue: retrieve before you reread
       </div>
       <h2 className="wordmark text-[28px] leading-none text-white lg:text-[34px]">

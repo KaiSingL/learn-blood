@@ -29,9 +29,12 @@ bun test         # runs content-shape and render smoke tests
 
 ## No in-browser compiler
 
-There is no in-browser Blood compiler. All code blocks are read-only with a Copy button so you can
-paste snippets into a local Blood project (`blood new hello && cd hello && blood test`). Exercise
-checking is a self-check only: you run the code locally and tick criteria honestly.
+There is no in-browser Blood compiler. Reference code blocks are read-only with a Copy button so
+you can paste snippets into a local Blood project (`blood new hello && cd hello && blood test`).
+The Exercise step embeds an editor prefilled with the sourced sample so you can start coding in
+place, with the self-check criteria and reference beside it. There is deliberately no Run button:
+checking is a self-check only, so you copy your code out, run it locally, and tick criteria
+honestly.
 
 Each lesson is one focused page: Mystery, Usage first, one Concept per step, Exercise, Rules,
 Check, and My model. Missed questions and saved models return for spaced review after 1, 3, 7, 14,

@@ -159,7 +159,7 @@ export default function MobileNav({ open, onOpen, onClose, route, progress, onOp
                           : "border-hairline-soft bg-surface text-ink")
                       }
                     >
-                      <span className="w-6 text-[11px] text-red">
+                      <span className="w-6 text-[11px] text-pink">
                         {String(lesson.id).padStart(2, "0")}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[12.5px]">{lesson.title}</span>
@@ -186,7 +186,7 @@ export default function MobileNav({ open, onOpen, onClose, route, progress, onOp
                       onResetAll();
                       onClose();
                     }}
-                    className="mt-2.5 text-[10px] uppercase tracking-wider text-muted transition-colors hover:text-red"
+                    className="mt-2.5 text-[10px] uppercase tracking-wider text-muted transition-colors hover:text-white"
                     aria-label="Reset all progress, answers, models, and reviews"
                   >
                     Reset all

@@ -139,10 +139,34 @@ export function dueReviews(state, now) {
     });
 }
 
+export function removeReview(state, reviewId) {
+  return {
+    models: state.models,
+    reviews: state.reviews.filter(function (item) {
+      return item.id !== reviewId;
+    }),
+  };
+}
+
+// Answering correctly cancels a fresh (stage 0) review that an earlier miss
+// scheduled. A review that has already advanced past stage 0 is earned
+// spaced repetition, so a correct answer leaves it untouched.
+export function clearStageZeroReview(state, reviewId) {
+  const existing = state.reviews.find(function (item) {
+    return item.id === reviewId;
+  });
+  if (!existing || existing.stage > 0) return state;
+  return removeReview(state, reviewId);
+}
+
 export function saveModel(state, lessonId, text) {
   const models = { ...state.models };
   const trimmed = text.trim();
-  if (trimmed) models[String(lessonId)] = trimmed;
-  else delete models[String(lessonId)];
-  return { models, reviews: state.reviews };
+  if (trimmed) {
+    models[String(lessonId)] = trimmed;
+    return { models, reviews: state.reviews };
+  }
+  // Clearing the model also clears its scheduled recall check.
+  delete models[String(lessonId)];
+  return removeReview({ models, reviews: state.reviews }, "model:" + lessonId);
 }

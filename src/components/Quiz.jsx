@@ -93,7 +93,7 @@ export default function Quiz({ items: sourceItems, id, label = "Predict / spot i
           return (
             <div key={qIndex} role="group" aria-label={"Question " + (qIndex + 1)}>
               <p className="max-w-prose text-[13.5px] leading-[1.85] text-ink [overflow-wrap:anywhere]">
-                <span className="mr-2 text-red">{String(qIndex + 1).padStart(2, "0")}.</span>
+                <span className="mr-2 text-pink">{String(qIndex + 1).padStart(2, "0")}.</span>
                 <Prose text={item.q} />
               </p>
 

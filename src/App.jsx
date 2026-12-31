@@ -12,6 +12,7 @@ import { clearLearningLoop } from "./lib/learningLoop.js";
 import { clearQuizStorage, QUIZ_RESET_EVENT } from "./lib/quizStorage.js";
 import { clearStepStorage } from "./lib/stepStorage.js";
 import { navigate, routeKey, useRoute } from "./lib/router.js";
+import { installScrollbarReveal } from "./lib/scrollbars.js";
 import { useProgress } from "./lib/useProgress.js";
 
 const TITLES = {
@@ -62,6 +63,11 @@ export default function App() {
     },
     [key]
   );
+
+  useEffect(function () {
+    if (typeof window === "undefined") return undefined;
+    return installScrollbarReveal(window);
+  }, []);
 
   useEffect(function () {
     if (typeof window === "undefined") return undefined;

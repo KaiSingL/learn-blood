@@ -23,7 +23,7 @@ export default function Rules() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="rounded-[3px] border border-red/50 bg-panel2/60 px-2 py-0.5 text-[10px] font-semibold text-red">
+                  <span className="rounded-[3px] border border-red/50 bg-panel2/60 px-2 py-0.5 text-[10px] font-semibold text-pink">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <span className="text-[10.5px] uppercase tracking-[0.14em] text-purple">

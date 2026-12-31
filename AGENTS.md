@@ -19,10 +19,11 @@ Working guide for maintaining and extending the Learn Blood course site.
   - `progress.js` & `useProgress.js`: localStorage lesson completion state.
   - `quizStorage.js`: localStorage persistence for quiz answers. Picks live under a `-shuffled-v1` id because choices are deterministically shuffled (`quizShuffle.js`); pre-shuffle indices must never be reused.
   - `learningLoop.js`: My model storage plus spaced review queue (1, 3, 7, 14, 30 days) for missed questions and saved models.
-  - `stepStorage.js`: per-lesson focused-step position and exercise self-check ticks.
+  - `stepStorage.js`: per-lesson focused-step position, exercise self-check ticks, and the embedded exercise code draft (starts from the sourced hero sample, persists per lesson, never compiled or graded here).
+  - `scrollbars.js`: reveals scrollbars only during active scrolling (scroll, wheel, touch, keyboard) via `.is-scrolling`; CSS covers hover and focus. Page, textareas, sidebar, drawer, search, lesson body and diagram modal all auto-hide when idle.
   - `prose.jsx`: renders inline backtick code spans inside prose strings.
   - `highlight.jsx`: lightweight Blood and x86-64 assembly syntax highlighter.
-- `src/components/`: UI views and reusable blocks (`Overview`, `Rules`, `Lessons`, `LessonCard`, `LearningLoop`, `Diagram`, `Cheatsheet`, `SearchPalette`, `Sidebar`, `MobileNav`, `CodeBlock`, `Quiz`, `Kbd`, `PageHeader`, `Footer`). Lessons are one per page with focused steps (Mystery, Usage first, Concepts, Exercise, Rules, Check, My model), fixed viewport with internal scroll, segmented plus bottom progress, and named Back/Next. Footer renders on the home page only.
+- `src/components/`: UI views and reusable blocks (`Overview`, `Rules`, `Lessons`, `LessonCard`, `LearningLoop`, `Diagram`, `Cheatsheet`, `SearchPalette`, `Sidebar`, `MobileNav`, `CodeBlock`, `Quiz`, `Kbd`, `PageHeader`, `Footer`). Lessons are one per page with focused steps (Mystery, Usage first, Concepts, Exercise, Rules, Check, My model), fixed viewport with internal scroll, segmented plus bottom progress, and named Back/Next. The Exercise step embeds the code editor, self-check criteria and reference sample in place so coding starts immediately; there is no Run button because there is no Blood compiler. Footer renders on the home page only and has no Home link.
 - `tests/`:
   - `content.test.js`: verifies all 12 lessons, required fields, non-empty code strings, valid quiz indices, learning-loop content, and absence of em dashes.
   - `smoke.test.jsx`: server-renders `App` and major pages, verifies router/progress helpers, and checks `dist/index.html` when built.

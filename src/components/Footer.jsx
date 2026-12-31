@@ -22,16 +22,6 @@ export default function Footer() {
             <button
               type="button"
               onClick={function () {
-                navigate("/");
-              }}
-              className="text-muted transition-colors hover:text-white"
-            >
-              Home
-            </button>
-            <span className="text-faint">/</span>
-            <button
-              type="button"
-              onClick={function () {
                 navigate("/lessons");
               }}
               className="text-muted transition-colors hover:text-white"

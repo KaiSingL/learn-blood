@@ -98,7 +98,7 @@ export default function Cheatsheet() {
                     onClick={function () {
                       navigate("/lesson/" + row.lesson);
                     }}
-                    className="rounded-[3px] border border-hairline bg-ground px-2 py-0.5 text-[10.5px] text-red hover:border-red"
+                    className="rounded-[3px] border border-hairline bg-ground px-2 py-0.5 text-[10.5px] text-pink hover:border-red"
                   >
                     {String(row.lesson).padStart(2, "0")}
                   </button>
@@ -125,7 +125,7 @@ export default function Cheatsheet() {
                   onClick={function () {
                     navigate("/lesson/" + row.lesson);
                   }}
-                  className="text-red"
+                  className="text-pink"
                 >
                   Lesson {String(row.lesson).padStart(2, "0")}
                 </button>
