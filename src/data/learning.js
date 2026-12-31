@@ -106,7 +106,7 @@ export const INLINE_CHECKS = {
     item("Which names work bare, without a dot path?", "Only `@prelude` names like `Vec` and `Option`", "Any `std` name", "Any name from the same package", "Only `@prelude` names work bare. Everything else uses full dot paths."),
     item("What is the value of a block in Blood?", "Its final expression", "Always unit, unless `return` is written", "Its first expression", "The last expression in a block is its return value, and `if` is an expression."),
     item("How do you write a literal dollar sign in a string?", "`$$`", "`\\$`", "`${\"$\"}` is the only way", "`$name` and `${expr}` interpolate, and `$$` is a literal dollar sign."),
-    item("Where do you run the samples from this course?", "In a local Blood project with `blood check`, `blood test`, and `blood run`", "In a Run button on this page", "In the browser console", "There is no in-browser Blood compiler. Code blocks are read-only with Copy."),
+    item("Where do you run the samples from this course?", "In a local Blood project with `blood check`, `blood test`, and `blood run`", "In a Run button on this page", "In the browser console", "There is no in-browser Blood compiler. Reference code blocks are read-only with Copy, and the exercise editor is only a draft that never runs code."),
   ],
   2: [
     item("When does a numeric literal need a suffix or annotation?", "When context does not fix its type, or the compiler raises `untyped_literal`", "Always, on every literal", "Never: literals are untyped", "Omit suffixes when context fixes the type. Annotate or suffix when ambiguous."),

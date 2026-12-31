@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { getExercise, getInlineCheck } from "../data/learning.js";
+import { applyTabIndent } from "../lib/editorKeys.js";
 import { Prose } from "../lib/prose.jsx";
 import { QUIZ_RESET_EVENT } from "../lib/quizStorage.js";
 import {
@@ -20,6 +21,8 @@ import Quiz from "./Quiz.jsx";
 // One focused step at a time: Mystery, Usage first, one Concept per step,
 // Exercise, Rules, Check, My model. Title, segmented progress, and the
 // Back/Next bar stay fixed while only the middle content scrolls.
+// Mobile chrome budget: tagline and done badge hide below sm, the segmented
+// row is the only top progress, and the bottom bar carries one progress line.
 export default function LessonCard({ lesson, progress, onNavigate, prevLesson, nextLesson }) {
   const steps = [
     { id: "mystery", label: "Mystery" },
@@ -54,6 +57,10 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
     return stored === null ? lesson.hero : stored;
   });
   const [codeCopied, setCodeCopied] = useState(false);
+  // Reset is destructive, so it asks first and keeps an undo copy of the
+  // draft it replaced until the learner edits again.
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [undoCode, setUndoCode] = useState(null);
   const bodyRef = useRef(null);
   const step = steps[clampStep(stepIndex, steps.length)];
   const done = progress.isDone(lesson.id);
@@ -99,6 +106,8 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
       function reread() {
         setTicks([]);
         setExerciseCode(lesson.hero);
+        setConfirmingReset(false);
+        setUndoCode(null);
         setShowReference(false);
         setStepIndex(0);
         if (bodyRef.current) bodyRef.current.scrollTo({ top: 0, behavior: "auto" });
@@ -122,6 +131,31 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
     if (typeof window !== "undefined") writeExerciseChecks(window.localStorage, lesson.id, next);
   }
 
+  function saveExerciseCode(next) {
+    setExerciseCode(next);
+    if (typeof window !== "undefined") {
+      writeExerciseCode(window.localStorage, lesson.id, next);
+    }
+  }
+
+  function editExerciseCode(next) {
+    setConfirmingReset(false);
+    setUndoCode(null);
+    saveExerciseCode(next);
+  }
+
+  function resetExerciseCode() {
+    setUndoCode(exerciseCode);
+    setConfirmingReset(false);
+    saveExerciseCode(lesson.hero);
+  }
+
+  function undoReset() {
+    if (undoCode === null) return;
+    saveExerciseCode(undoCode);
+    setUndoCode(null);
+  }
+
   const backLabel =
     stepIndex > 0
       ? "Back: " + steps[stepIndex - 1].label
@@ -138,13 +172,13 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
   return (
     <article
       id={"lesson-" + lesson.id}
-      className="flex h-full min-h-0 flex-col overflow-hidden border-y border-hairline bg-ground sm:rounded-card sm:border"
+      className="flex h-full min-h-0 flex-col overflow-hidden bg-ground sm:rounded-card sm:border sm:border-hairline"
     >
-      <div className="shrink-0 px-4 pt-4 sm:px-5 lg:px-6 lg:pt-5">
-        <div className="flex min-w-0 items-start gap-3.5">
+      <div className="shrink-0 px-4 pt-2 sm:px-5 sm:pt-4 lg:px-6 lg:pt-5">
+        <div className="flex min-w-0 items-center gap-2.5 sm:items-start sm:gap-3.5">
           <span
             className={
-              "flex h-7 w-9 shrink-0 items-center justify-center rounded-[3px] border text-[11.5px] font-bold " +
+              "flex h-6 w-8 shrink-0 items-center justify-center rounded-[3px] border text-[11px] font-bold sm:h-7 sm:w-9 sm:text-[11.5px] " +
               (done
                 ? "border-yellow/50 bg-panel2 text-yellow"
                 : "border-red bg-red text-white")
@@ -154,28 +188,25 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
             {String(lesson.id).padStart(2, "0")}
           </span>
           <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 text-[16px] font-semibold leading-[1.3] text-white lg:text-[17px]">
-              {lesson.title}
+            <h1
+              title={lesson.title}
+              className="flex min-w-0 items-center gap-2 text-[15px] font-semibold leading-[1.35] text-white sm:flex-wrap sm:text-[16px] sm:leading-[1.3] lg:text-[17px]"
+            >
+              <span className="min-w-0 truncate sm:overflow-visible sm:whitespace-normal">{lesson.title}</span>
               {done ? (
-                <span className="inline-flex items-center gap-1 rounded-[3px] border border-yellow/40 px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em] text-yellow">
+                <span className="hidden items-center gap-1 rounded-[3px] border border-yellow/40 px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em] text-yellow sm:inline-flex">
                   <Check size={10} />
                   done
                 </span>
               ) : null}
             </h1>
-            <p className="mt-1 max-w-prose text-[12.5px] leading-[1.7] text-muted">
+            <p className="mt-1 hidden max-w-prose text-[12.5px] leading-[1.7] text-muted sm:block">
               <Prose text={lesson.tagline} />
             </p>
           </div>
         </div>
 
-        <div className="mt-4">
-          <div className="mb-2 flex items-center justify-between gap-3 text-[10px] uppercase tracking-[0.14em] text-muted">
-            <span>
-              Step {stepIndex + 1} of {steps.length}: {step.label}
-            </span>
-            <span className="hidden sm:block">Left and right arrows move</span>
-          </div>
+        <div className="mt-2 sm:mt-4">
           <div className="flex gap-1" role="group" aria-label="Lesson steps">
             {steps.map(function (item, index) {
               return (
@@ -210,7 +241,7 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
 
       <div
         ref={bodyRef}
-        className="scrollbar-auto-hide min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5 lg:px-6"
+        className="scrollbar-auto-hide min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5 sm:py-5 lg:px-6"
       >
         {step.id === "mystery" ? <MysteryPrediction lesson={lesson} /> : null}
 
@@ -315,19 +346,54 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
                 >
                   Write it here: edit the sourced sample
                 </label>
-                <span className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={function () {
-                      setExerciseCode(lesson.hero);
-                      if (typeof window !== "undefined") {
-                        writeExerciseCode(window.localStorage, lesson.id, lesson.hero);
-                      }
-                    }}
-                    className="text-[10px] uppercase tracking-wide text-muted transition-colors hover:text-white"
-                  >
-                    Reset to sample
-                  </button>
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="sr-only" aria-live="polite">
+                    {undoCode !== null ? "Draft reset to sample. Undo reset is available." : ""}
+                  </span>
+                  {undoCode !== null ? (
+                    <button
+                      type="button"
+                      autoFocus
+                      onClick={undoReset}
+                      className="text-[10px] font-semibold uppercase tracking-wide text-pink transition-colors hover:text-white"
+                    >
+                      Undo reset
+                    </button>
+                  ) : confirmingReset ? (
+                    <>
+                      <span className="text-[10px] uppercase tracking-wide text-muted">
+                        Replace your draft?
+                      </span>
+                      <button
+                        type="button"
+                        autoFocus
+                        onClick={resetExerciseCode}
+                        className="text-[10px] font-semibold uppercase tracking-wide text-pink transition-colors hover:text-white"
+                      >
+                        Confirm reset
+                      </button>
+                      <button
+                        type="button"
+                        onClick={function () {
+                          setConfirmingReset(false);
+                        }}
+                        className="text-[10px] uppercase tracking-wide text-muted transition-colors hover:text-white"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={exerciseCode === lesson.hero}
+                      onClick={function () {
+                        setConfirmingReset(true);
+                      }}
+                      className="text-[10px] uppercase tracking-wide text-muted transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      Reset to sample
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={function () {
@@ -366,33 +432,54 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
                 spellCheck={false}
                 rows={12}
                 aria-label={"Exercise code for lesson " + lesson.id}
+                aria-describedby={"exercise-code-hint-" + lesson.id}
                 onChange={function (event) {
-                  setExerciseCode(event.target.value);
-                  if (typeof window !== "undefined") {
-                    writeExerciseCode(window.localStorage, lesson.id, event.target.value);
-                  }
+                  editExerciseCode(event.target.value);
                 }}
                 onKeyDown={function (event) {
+                  const area = event.currentTarget;
+                  if (event.key === "Escape") {
+                    // Tab indents here, so Escape is the keyboard exit: move
+                    // focus to the next visible control after the editor.
+                    event.preventDefault();
+                    const focusable = Array.prototype.slice.call(
+                      document.querySelectorAll(
+                        'button:not([disabled]), [href], input:not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])'
+                      )
+                    ).filter(function (node) {
+                      return node.getClientRects().length > 0;
+                    });
+                    const next = focusable[focusable.indexOf(area) + 1];
+                    if (next) next.focus();
+                    else area.blur();
+                    return;
+                  }
                   if (event.key !== "Tab") return;
                   event.preventDefault();
-                  const area = event.currentTarget;
-                  const start = area.selectionStart;
-                  const next =
-                    exerciseCode.slice(0, start) + "    " + exerciseCode.slice(area.selectionEnd);
-                  setExerciseCode(next);
-                  if (typeof window !== "undefined") {
-                    writeExerciseCode(window.localStorage, lesson.id, next);
-                  }
+                  const result = applyTabIndent(
+                    exerciseCode,
+                    area.selectionStart,
+                    area.selectionEnd,
+                    event.shiftKey
+                  );
+                  if (!result) return;
+                  editExerciseCode(result.code);
                   window.requestAnimationFrame(function () {
-                    area.selectionStart = start + 4;
-                    area.selectionEnd = start + 4;
+                    area.selectionStart = result.start;
+                    area.selectionEnd = result.end;
                   });
                 }}
                 className="scrollbar-auto-hide w-full resize-y rounded-panel border border-hairline bg-ground px-3.5 py-3 text-[12.5px] leading-[1.8] text-ink outline-none focus:border-red/60"
               />
+              <p
+                id={"exercise-code-hint-" + lesson.id}
+                className="mt-2 text-[10.5px] leading-[1.7] text-muted"
+              >
+                Tab indents, Shift+Tab outdents. Press Escape to leave the editor.
+              </p>
             </div>
 
-            <p className="mt-3 max-w-prose text-[11.5px] leading-[1.8] text-muted">
+            <p className="mt-2 max-w-prose text-[11.5px] leading-[1.8] text-muted">
               <Prose text="No Run button, on purpose: this site has no Blood compiler, so nothing here compiles or grades your code. Copy it into a local project, run `blood check` and `blood test` there, then tick each criterion you can honestly claim." />
             </p>
 
@@ -494,32 +581,19 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
         ) : null}
       </div>
 
-      <div className="shrink-0 border-t border-hairline px-4 py-3 sm:px-5 lg:px-6">
-        <div className="mb-2">
-          <div className="mb-1.5 flex items-center justify-between gap-3 text-[10px] uppercase tracking-wide text-muted">
-            <span className="truncate">{step.label}</span>
-            <span className="shrink-0">
-              {stepIndex + 1}/{steps.length}:{" "}
-              {stepIndex === steps.length - 1
-                ? "last step"
-                : steps.length - stepIndex - 1 + " steps left"}
-            </span>
-          </div>
-          <div
-            className="h-1.5 overflow-hidden rounded-full bg-panel2"
-            role="progressbar"
-            aria-label="Lesson step progress"
-            aria-valuemin={1}
-            aria-valuemax={steps.length}
-            aria-valuenow={stepIndex + 1}
-          >
-            <div
-              className="h-full rounded-full bg-red transition-[width] duration-300"
-              style={{ width: ((stepIndex + 1) / steps.length) * 100 + "%" }}
-            />
-          </div>
+      <div className="lesson-bottom-bar shrink-0 border-t border-hairline px-4 pt-2 sm:px-5 sm:pt-3 lg:px-6">
+        <div className="mb-1.5 flex items-center justify-between gap-3 text-[10px] uppercase leading-[1.5] tracking-wide text-muted">
+          <span className="min-w-0 truncate">
+            Step {stepIndex + 1} of {steps.length}: {step.label}
+          </span>
+          <span className="hidden lg:block">Left and right arrows move</span>
+          <span className="shrink-0">
+            {stepIndex === steps.length - 1
+              ? "last step"
+              : steps.length - stepIndex - 1 + " steps left"}
+          </span>
         </div>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div className="grid grid-cols-2 items-center gap-2">
           <button
             type="button"
             disabled={stepIndex === 0 && !prevLesson}
@@ -527,14 +601,11 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
               if (stepIndex > 0) goToStep(stepIndex - 1);
               else if (prevLesson) onNavigate("/lesson/" + prevLesson.id);
             }}
-            className="flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-panel border border-hairline px-3 text-[10px] uppercase tracking-wide text-muted transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-panel border border-hairline px-3 text-[10px] uppercase tracking-wide text-muted transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-35 sm:h-11"
           >
             <ArrowLeft size={12} className="shrink-0" />
             <span className="truncate">{backLabel}</span>
           </button>
-          <span className="px-1 text-[10px] text-muted" aria-hidden="true">
-            {stepIndex + 1}/{steps.length}
-          </span>
           <button
             type="button"
             disabled={stepIndex === steps.length - 1 && !nextLesson}
@@ -542,7 +613,7 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
               if (stepIndex < steps.length - 1) goToStep(stepIndex + 1);
               else if (nextLesson) onNavigate("/lesson/" + nextLesson.id);
             }}
-            className="btn btn-red flex h-11 min-w-0 items-center justify-center gap-1.5 px-3 text-[10px] disabled:cursor-not-allowed disabled:opacity-35"
+            className="btn btn-red flex h-9 min-w-0 items-center justify-center gap-1.5 px-3 text-[10px] disabled:cursor-not-allowed disabled:opacity-35 sm:h-11"
           >
             <span className="truncate">{nextLabel}</span>
             <ArrowRight size={12} className="shrink-0" />

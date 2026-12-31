@@ -161,13 +161,18 @@ export default function App() {
         onResetAll={resetAll}
       />
 
-      <div className={"lg:ml-[260px]" + (lessonRoute ? " h-[calc(100dvh-3.5rem)] lg:h-dvh" : "")}>
+      <div
+        className={
+          "lg:ml-[260px]" +
+          (lessonRoute ? " h-[calc(100dvh_-_2.75rem_-_var(--safe-top))] lg:h-dvh" : "")
+        }
+      >
         <main
           id="main"
           tabIndex={-1}
           className={
             lessonRoute
-              ? "mx-auto h-full max-w-[860px] px-0 py-3 focus:outline-none sm:px-4 sm:py-5 lg:px-10 lg:py-8"
+              ? "mx-auto h-full max-w-[860px] px-0 py-0 focus:outline-none sm:px-4 sm:py-5 lg:px-10 lg:py-8"
               : "main-gutter mx-auto max-w-[860px] py-8 focus:outline-none lg:py-12"
           }
         >

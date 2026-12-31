@@ -39,12 +39,15 @@ export default function MobileNav({ open, onOpen, onClose, route, progress, onOp
   return (
     <>
       <header
-        className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-hairline bg-ground px-4 lg:hidden"
-        style={{ paddingTop: "var(--safe-top)" }}
+        className="sticky top-0 z-30 flex shrink-0 items-center justify-between border-b border-hairline bg-ground px-4 lg:hidden"
+        style={{
+          height: "calc(2.75rem + var(--safe-top))",
+          paddingTop: "var(--safe-top)",
+        }}
       >
         <a href="#/" className="flex items-center gap-2.5" aria-label="Learn Blood home">
-          <BloodDrop className="h-6 w-6" />
-          <span className="wordmark text-[18px] text-white">LEARN BLOOD</span>
+          <BloodDrop className="h-5 w-5" />
+          <span className="wordmark text-[16px] text-white">LEARN BLOOD</span>
         </a>
         <div className="flex items-center gap-2">
           <button
@@ -81,11 +84,14 @@ export default function MobileNav({ open, onOpen, onClose, route, progress, onOp
             onClick={onClose}
           />
           <div
-            className="anim-slide-in-left relative flex h-full w-[min(320px,88vw)] flex-col scrollbar-auto-hide overflow-y-auto border-r border-hairline bg-ground pb-10"
-            style={{ paddingTop: "var(--safe-top)" }}
+            className="anim-slide-in-left relative flex h-full w-[min(320px,88vw)] flex-col scrollbar-auto-hide overflow-y-auto border-r border-hairline bg-ground"
+            style={{
+              paddingTop: "var(--safe-top)",
+              paddingBottom: "calc(2.5rem + var(--safe-bottom))",
+            }}
           >
-            <div className="flex h-14 items-center justify-between border-b border-hairline px-4">
-              <span className="wordmark text-[18px] text-white">LEARN BLOOD</span>
+            <div className="flex h-11 shrink-0 items-center justify-between border-b border-hairline px-4">
+              <span className="wordmark text-[16px] text-white">LEARN BLOOD</span>
               <button
                 type="button"
                 onClick={onClose}

@@ -33,7 +33,7 @@ export default function Lessons({ route, progress, onNavigate }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="mb-3 flex shrink-0 items-center justify-between gap-4 px-4 sm:px-1">
+      <div className="mb-3 hidden shrink-0 items-center justify-between gap-4 px-4 sm:flex sm:px-1">
         <div className="text-[10px] uppercase tracking-[0.14em] text-muted">
           Lesson {lesson.id} of {LESSONS.length}
         </div>

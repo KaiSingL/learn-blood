@@ -33,7 +33,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
       },
       {
         heading: "Running Blood locally",
-        body: "This site has no in-browser Blood compiler, so every code block is read-only with a Copy button. To compile and run examples on macOS or Linux, create a project with `blood new hello` and run `blood check`, `blood test`, and `blood run` inside the project directory.",
+        body: "This site has no in-browser Blood compiler, so reference code blocks are read-only with a Copy button. The Exercise step editor is only a local draft: it never compiles or grades your code. To compile and run examples on macOS or Linux, create a project with `blood new hello` and run `blood check`, `blood test`, and `blood run` inside the project directory.",
         code: `// Run in a terminal inside a Blood project:
 // blood new hello && cd hello
 // blood check && blood test && blood run`,

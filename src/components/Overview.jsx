@@ -174,7 +174,7 @@ export default function Overview({ progress }) {
         <div className="mt-5 flex items-start gap-2.5 rounded-panel border border-hairline-soft px-3.5 py-2.5 text-[11.5px] leading-[1.8] text-muted">
           <Terminal size={14} className="mt-0.5 shrink-0 text-purple" />
           <p>
-            <Prose text="There is no in-browser Blood compiler. Every code block is read-only with a Copy button so you can paste it into a local project (`blood new hello && blood test`)." />
+            <Prose text="There is no in-browser Blood compiler. Reference code blocks are read-only with a Copy button so you can paste them into a local project (`blood new hello && blood test`). The Exercise step has an editable draft editor, but nothing here compiles or grades it." />
           </p>
         </div>
       </section>

@@ -19,6 +19,7 @@
   --hairline-soft: rgba(230, 230, 230, 0.08);
   --gutter: clamp(16px, 4vw, 48px);
   --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @layer base {
@@ -184,6 +185,19 @@
   .main-gutter {
     padding-left: var(--gutter);
     padding-right: var(--gutter);
+  }
+
+  /* Safe-area insets add to fixed chrome instead of compressing it: the
+     bottom bar keeps its full padding and buttons above the home indicator,
+     and the lesson content region shrinks by the inset. */
+  .lesson-bottom-bar {
+    padding-bottom: calc(0.5rem + var(--safe-bottom));
+  }
+
+  @media (min-width: 640px) {
+    .lesson-bottom-bar {
+      padding-bottom: calc(0.75rem + var(--safe-bottom));
+    }
   }
 }
 

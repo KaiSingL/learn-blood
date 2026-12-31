@@ -32,7 +32,8 @@ bun test         # runs content-shape and render smoke tests
 There is no in-browser Blood compiler. Reference code blocks are read-only with a Copy button so
 you can paste snippets into a local Blood project (`blood new hello && cd hello && blood test`).
 The Exercise step embeds an editor prefilled with the sourced sample so you can start coding in
-place, with the self-check criteria and reference beside it. There is deliberately no Run button:
+place, with the self-check criteria and reference beside it. Tab indents in that editor and
+Escape leaves it; Reset asks first and offers undo. There is deliberately no Run button:
 checking is a self-check only, so you copy your code out, run it locally, and tick criteria
 honestly.
 
