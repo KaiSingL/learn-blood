@@ -23,10 +23,16 @@ bun test         # runs content-shape and render smoke tests
 - `src/data/lessons.js`: all 12 lessons (`hero`, `sections`, `quiz`, `checklist`, and source citations).
 - `src/data/cheatsheet.js`: filterable syntax table derived from the 12 lessons.
 - `src/data/rules.js`: "What is different from Rust" comparisons and overview bullets.
-- `src/components/`: page views (`Overview`, `Rules`, `Lessons`, `LessonCard`, `Cheatsheet`, `SearchPalette`, `Sidebar`, `MobileNav`, `CodeBlock`, `Quiz`, `Footer`).
-- `tests/`: Bun unit and smoke tests (`content.test.js`, `smoke.test.jsx`).
+- `src/components/`: page views (`Overview`, `Rules`, `Lessons`, `LessonCard`, `LearningLoop`, `Diagram`, `Cheatsheet`, `SearchPalette`, `Sidebar`, `MobileNav`, `CodeBlock`, `Quiz`, `Footer`).
+- `src/data/learning.js` and `src/data/diagrams.js`: per-lesson mystery, inline checks, exercise prompts, and Mermaid diagrams, derived only from the sourced lesson content.
+- `tests/`: Bun unit and smoke tests (`content.test.js`, `smoke.test.jsx`, `learningLoop.test.js`, `quizShuffle.test.js`, `diagrams.test.js`).
 
 ## No in-browser compiler
 
 There is no in-browser Blood compiler. All code blocks are read-only with a Copy button so you can
-paste snippets into a local Blood project (`blood new hello && cd hello && blood test`).
+paste snippets into a local Blood project (`blood new hello && cd hello && blood test`). Exercise
+checking is a self-check only: you run the code locally and tick criteria honestly.
+
+Each lesson is one focused page: Mystery, Usage first, one Concept per step, Exercise, Rules,
+Check, and My model. Missed questions and saved models return for spaced review after 1, 3, 7, 14,
+and 30 days, and the Overview shows due review as your next two minutes.

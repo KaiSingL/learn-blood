@@ -1,150 +1,382 @@
-import { ArrowLeft, ArrowRight, Check, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { getExercise, getInlineCheck } from "../data/learning.js";
 import { Prose } from "../lib/prose.jsx";
+import { QUIZ_RESET_EVENT } from "../lib/quizStorage.js";
+import {
+  clampStep,
+  readExerciseChecks,
+  readStep,
+  writeExerciseChecks,
+  writeStep,
+} from "../lib/stepStorage.js";
 import CodeBlock from "./CodeBlock.jsx";
+import Diagram from "./Diagram.jsx";
+import { MyModel, MysteryPrediction, scheduleWrongAnswer } from "./LearningLoop.jsx";
 import Quiz from "./Quiz.jsx";
 
-export default function LessonCard({
-  lesson,
-  expanded,
-  onToggle,
-  progress,
-  onNavigate,
-  isFirst,
-  isLast,
-}) {
+// One focused step at a time: Mystery, Usage first, one Concept per step,
+// Exercise, Rules, Check, My model. Title, segmented progress, and the
+// Back/Next bar stay fixed while only the middle content scrolls.
+export default function LessonCard({ lesson, progress, onNavigate, prevLesson, nextLesson }) {
+  const steps = [
+    { id: "mystery", label: "Mystery" },
+    { id: "usage", label: "Usage first" },
+  ]
+    .concat(
+      lesson.sections.map(function (section, index) {
+        return { id: "concept-" + index, label: "Concept " + (index + 1), conceptIndex: index };
+      })
+    )
+    .concat([
+      { id: "exercise", label: "Exercise" },
+      { id: "rules", label: "Rules" },
+      { id: "quiz", label: "Check" },
+      { id: "model", label: "My model" },
+    ]);
+
+  const [stepIndex, setStepIndex] = useState(function () {
+    if (typeof window === "undefined") return 0;
+    return readStep(window.localStorage, lesson.id, steps.length);
+  });
+  const [showReference, setShowReference] = useState(false);
+  const [ticks, setTicks] = useState(function () {
+    if (typeof window === "undefined") return [];
+    return readExerciseChecks(window.localStorage, lesson.id);
+  });
+  const bodyRef = useRef(null);
+  const step = steps[clampStep(stepIndex, steps.length)];
   const done = progress.isDone(lesson.id);
-  const firstHeroLine = lesson.hero.split("\n")[0];
+
+  function goToStep(nextIndex) {
+    const clamped = clampStep(nextIndex, steps.length);
+    setStepIndex(clamped);
+    if (typeof window !== "undefined") writeStep(window.localStorage, lesson.id, clamped);
+    if (bodyRef.current) bodyRef.current.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  useEffect(
+    function () {
+      function onKeyDown(event) {
+        const target = event.target;
+        const tag = target && target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (target && target.isContentEditable) return;
+        if (typeof document !== "undefined" && document.querySelector('[aria-modal="true"]')) {
+          return;
+        }
+        if (event.key === "ArrowRight") {
+          if (stepIndex < steps.length - 1) goToStep(stepIndex + 1);
+          else if (nextLesson) onNavigate("/lesson/" + nextLesson.id);
+        }
+        if (event.key === "ArrowLeft") {
+          if (stepIndex > 0) goToStep(stepIndex - 1);
+          else if (prevLesson) onNavigate("/lesson/" + prevLesson.id);
+        }
+      }
+      window.addEventListener("keydown", onKeyDown);
+      return function () {
+        window.removeEventListener("keydown", onKeyDown);
+      };
+    },
+    // goToStep reads the current render on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stepIndex, steps.length, prevLesson, nextLesson]
+  );
+
+  useEffect(
+    function () {
+      function reread() {
+        setTicks([]);
+        setShowReference(false);
+        setStepIndex(0);
+        if (bodyRef.current) bodyRef.current.scrollTo({ top: 0, behavior: "auto" });
+      }
+      window.addEventListener(QUIZ_RESET_EVENT, reread);
+      return function () {
+        window.removeEventListener(QUIZ_RESET_EVENT, reread);
+      };
+    },
+    []
+  );
+
+  function toggleTick(item) {
+    const next =
+      ticks.indexOf(item) !== -1
+        ? ticks.filter(function (tick) {
+            return tick !== item;
+          })
+        : ticks.concat([item]);
+    setTicks(next);
+    if (typeof window !== "undefined") writeExerciseChecks(window.localStorage, lesson.id, next);
+  }
+
+  const backLabel =
+    stepIndex > 0
+      ? "Back: " + steps[stepIndex - 1].label
+      : prevLesson
+        ? "Back: Lesson " + prevLesson.id
+        : "Back";
+  const nextLabel =
+    stepIndex < steps.length - 1
+      ? "Next: " + steps[stepIndex + 1].label
+      : nextLesson
+        ? "Next: Lesson " + nextLesson.id
+        : "Next";
 
   return (
     <article
       id={"lesson-" + lesson.id}
-      className={
-        "overflow-hidden rounded-card border bg-surface transition-colors " +
-        (expanded ? "border-red/60" : "border-hairline hover:border-hairline-strong")
-      }
+      className="flex h-full min-h-0 flex-col overflow-hidden border-y border-hairline bg-ground sm:rounded-card sm:border"
     >
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={expanded}
-        aria-controls={"lesson-body-" + lesson.id}
-        className="flex w-full items-start justify-between gap-4 px-5 py-4 text-left lg:px-6 lg:py-5"
-      >
-        <div className="flex min-w-0 gap-4">
+      <div className="shrink-0 px-4 pt-4 sm:px-5 lg:px-6 lg:pt-5">
+        <div className="flex min-w-0 items-start gap-3.5">
           <span
             className={
               "flex h-7 w-9 shrink-0 items-center justify-center rounded-[3px] border text-[11.5px] font-bold " +
-              (expanded
-                ? "border-red bg-red text-white"
-                : done
-                  ? "border-yellow/50 bg-panel2 text-yellow"
-                  : "border-hairline bg-ground text-red")
+              (done
+                ? "border-yellow/50 bg-panel2 text-yellow"
+                : "border-red bg-red text-white")
             }
+            aria-hidden="true"
           >
             {String(lesson.id).padStart(2, "0")}
           </span>
-          <span className="min-w-0">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-[15px] font-semibold text-white lg:text-[16px]">
-                {lesson.title}
-              </span>
+          <div className="min-w-0">
+            <h1 className="flex flex-wrap items-center gap-2 text-[16px] font-semibold leading-[1.3] text-white lg:text-[17px]">
+              {lesson.title}
               {done ? (
-                <span className="inline-flex items-center gap-1 rounded-[3px] border border-yellow/40 bg-panel2/70 px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em] text-yellow">
+                <span className="inline-flex items-center gap-1 rounded-[3px] border border-yellow/40 px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em] text-yellow">
                   <Check size={10} />
                   done
                 </span>
               ) : null}
-            </span>
-            <span className="mt-1.5 block text-[12.5px] leading-[1.55] text-muted">
+            </h1>
+            <p className="mt-1 max-w-prose text-[12.5px] leading-[1.7] text-muted">
               <Prose text={lesson.tagline} />
-            </span>
-          </span>
-        </div>
-
-        <span
-          className={
-            "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-transform " +
-            (expanded
-              ? "rotate-180 border-red bg-red text-white"
-              : "border-hairline bg-ground text-muted")
-          }
-        >
-          <ChevronDown size={14} />
-        </span>
-      </button>
-
-      {!expanded ? (
-        <div className="px-5 pb-4 lg:px-6">
-          <div className="truncate rounded-panel border border-hairline-soft bg-ground/80 px-3 py-2 text-[11.5px] text-faint">
-            {firstHeroLine}
+            </p>
           </div>
         </div>
-      ) : (
-        <div
-          id={"lesson-body-" + lesson.id}
-          className="anim-fade-in border-t border-hairline bg-ground/70"
-        >
-          <div className="space-y-6 p-5 lg:p-6">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.14em]">
-                <span className="text-red">Key sample</span>
-                <span className="text-faint">Source: {lesson.source}</span>
-              </div>
-              <CodeBlock code={lesson.hero} label={"Lesson " + String(lesson.id).padStart(2, "0")} />
-            </div>
 
-            <div className="space-y-6">
-              {lesson.sections.map(function (section, index) {
-                return (
-                  <section
-                    key={section.heading}
-                    className="border-t border-hairline-soft pt-5 first:border-t-0 first:pt-0"
-                  >
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="text-[10.5px] text-pink">
-                        {String(lesson.id).padStart(2, "0")}.{index + 1}
-                      </span>
-                      <h3 className="text-[14px] font-semibold text-white">{section.heading}</h3>
-                    </div>
-                    <p className="mt-2 max-w-prose text-[13px] leading-[1.7] text-ink/85">
-                      <Prose text={section.body} />
-                    </p>
-                    {section.code ? (
-                      <CodeBlock
-                        code={section.code}
-                        lang={section.lang || "blood"}
-                        className="mt-3"
+        <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between gap-3 text-[10px] uppercase tracking-[0.14em] text-muted">
+            <span>
+              Step {stepIndex + 1} of {steps.length}: {step.label}
+            </span>
+            <span className="hidden sm:block">Left and right arrows move</span>
+          </div>
+          <div className="flex gap-1" role="group" aria-label="Lesson steps">
+            {steps.map(function (item, index) {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  title={item.label}
+                  aria-label={"Go to " + item.label}
+                  aria-current={index === stepIndex ? "step" : undefined}
+                  onClick={function () {
+                    goToStep(index);
+                  }}
+                  className={
+                    "h-1.5 min-w-0 flex-1 rounded-full transition-colors " +
+                    (index === stepIndex
+                      ? "bg-red"
+                      : index < stepIndex
+                        ? "bg-yellow/60"
+                        : "bg-panel2 hover:bg-muted/50")
+                  }
+                />
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div
+        ref={bodyRef}
+        className="scrollbar-auto-hide min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5 lg:px-6"
+      >
+        {step.id === "mystery" ? <MysteryPrediction lesson={lesson} /> : null}
+
+        {step.id === "usage" ? (
+          <div>
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-red">
+              Usage first: the spelling you will meet
+            </div>
+            <p className="mb-4 max-w-prose text-[13px] leading-[1.85] text-ink/85">
+              Read this sourced sample first and name what each part does. The concepts after it
+              take the same code apart one idea at a time.
+            </p>
+            <CodeBlock
+              code={lesson.hero}
+              label={"Lesson " + String(lesson.id).padStart(2, "0") + " sourced sample"}
+            />
+            <p className="mt-3 max-w-prose text-[11px] leading-[1.8] text-muted">
+              Source: {lesson.source}. Some samples are fragments from the guide rather than
+              standalone programs, so copy them into a local Blood project and adapt them there.
+              This site has no compiler and never runs your code.
+            </p>
+            <Diagram lessonId={lesson.id} />
+          </div>
+        ) : null}
+
+        {step.conceptIndex !== undefined
+          ? (function () {
+              const section = lesson.sections[step.conceptIndex];
+              const check = getInlineCheck(lesson.id, step.conceptIndex);
+              return (
+                <div>
+                  <div className="mb-2 text-[10px] uppercase tracking-[0.14em] text-muted">
+                    Concept {step.conceptIndex + 1} of {lesson.sections.length}: one idea, then
+                    next
+                  </div>
+                  <h2 className="text-[15px] font-semibold leading-[1.4] text-white">
+                    <span className="mr-2 text-pink">
+                      {String(lesson.id).padStart(2, "0")}.{step.conceptIndex + 1}
+                    </span>
+                    {section.heading}
+                  </h2>
+                  <p className="mt-2.5 max-w-prose text-[13.5px] leading-[1.9] text-ink/90">
+                    <Prose text={section.body} />
+                  </p>
+                  {section.code ? (
+                    <CodeBlock
+                      code={section.code}
+                      lang={section.lang || "blood"}
+                      className="mt-4"
+                    />
+                  ) : null}
+                  {check ? (
+                    <div className="mt-6 border-t border-hairline-soft pt-5">
+                      <Quiz
+                        items={[check]}
+                        id={"lesson-" + lesson.id + "-concept-" + step.conceptIndex}
+                        label="Quick check"
+                        onAnswer={function (item, correct) {
+                          if (!correct) {
+                            scheduleWrongAnswer(
+                              lesson.id,
+                              "lesson-" + lesson.id + "-concept-" + step.conceptIndex,
+                              item
+                            );
+                          }
+                        }}
                       />
-                    ) : null}
-                  </section>
-                );
-              })}
-            </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()
+          : null}
 
-            <div className="rounded-panel border border-hairline bg-panel/45 p-4">
-              <div className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-yellow">
-                Takeaways
-              </div>
-              <ul className="space-y-1.5">
+        {step.id === "exercise" ? (
+          <div>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-red">
+                Exercise: do it in a local project
+              </span>
+              <button
+                type="button"
+                onClick={function () {
+                  setShowReference(function (value) {
+                    return !value;
+                  });
+                }}
+                aria-expanded={showReference}
+                className="text-[10px] uppercase tracking-wide text-pink transition-colors hover:text-white"
+              >
+                {showReference ? "Hide reference sample" : "Show reference sample"}
+              </button>
+            </div>
+            <p className="max-w-prose text-[13.5px] leading-[1.9] text-ink/90">
+              <Prose text={getExercise(lesson.id) || ""} />
+            </p>
+            <p className="mt-3 max-w-prose text-[11.5px] leading-[1.8] text-muted">
+              Self-check only: this site cannot compile or grade Blood, so nothing here marks your
+              code right or wrong. Run it locally with `blood check` and `blood test`, then tick
+              each criterion you can honestly claim.
+            </p>
+
+            <fieldset className="mt-5">
+              <legend className="text-[10px] uppercase tracking-[0.14em] text-muted">
+                Self-check criteria: {ticks.length}/{lesson.checklist.length} ticked
+              </legend>
+              <div className="mt-2.5 space-y-2">
                 {lesson.checklist.map(function (item) {
+                  const ticked = ticks.indexOf(item) !== -1;
                   return (
-                    <li key={item} className="flex items-start gap-2 text-[12px] leading-[1.6] text-ink/85">
-                      <Check size={13} className="mt-1 shrink-0 text-red" />
-                      <span>
+                    <label
+                      key={item}
+                      className="flex cursor-pointer items-start gap-2.5 text-[12.5px] leading-[1.8] text-ink/85"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={ticked}
+                        onChange={function () {
+                          toggleTick(item);
+                        }}
+                        className="mt-1.5 h-3.5 w-3.5 shrink-0 accent-[#dc1f3a]"
+                      />
+                      <span className="[overflow-wrap:anywhere]">
                         <Prose text={item} />
                       </span>
-                    </li>
+                    </label>
                   );
                 })}
-              </ul>
+              </div>
+            </fieldset>
+
+            {showReference ? (
+              <div className="mt-5">
+                <CodeBlock code={lesson.hero} label="Reference: sourced hero sample" />
+                <p className="mt-2 text-[11px] leading-[1.8] text-muted">
+                  Compare shape, not exact text. Your version may differ and still be right: the
+                  local compiler and tests are the judge.
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {step.id === "rules" ? (
+          <div>
+            <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-yellow">
+              Rules to remember
             </div>
+            <ul className="space-y-2.5">
+              {lesson.checklist.map(function (item) {
+                return (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2.5 text-[13px] leading-[1.85] text-ink/90"
+                  >
+                    <Check size={14} className="mt-1.5 shrink-0 text-red" aria-hidden="true" />
+                    <span className="[overflow-wrap:anywhere]">
+                      <Prose text={item} />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
 
-            <Quiz
-              items={lesson.quiz}
-              id={"lesson-" + lesson.id + "-quiz"}
-              label={"Lesson " + String(lesson.id).padStart(2, "0") + " check"}
-            />
+        {step.id === "quiz" ? (
+          <Quiz
+            items={lesson.quiz}
+            id={"lesson-" + lesson.id + "-quiz"}
+            label={"Lesson " + String(lesson.id).padStart(2, "0") + " check"}
+            onAnswer={function (item, correct) {
+              if (!correct) {
+                scheduleWrongAnswer(lesson.id, "lesson-" + lesson.id + "-quiz", item);
+              }
+            }}
+          />
+        ) : null}
 
+        {step.id === "model" ? (
+          <div className="space-y-6">
+            <MyModel lesson={lesson} />
             <button
               type="button"
               onClick={function () {
@@ -154,41 +386,72 @@ export default function LessonCard({
               className={
                 "flex w-full items-center justify-center gap-2 rounded-panel border px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors " +
                 (done
-                  ? "border-yellow/50 bg-panel2/80 text-yellow"
-                  : "border-hairline bg-surface text-muted hover:border-red/60 hover:text-white")
+                  ? "border-yellow/50 text-yellow"
+                  : "border-hairline text-muted hover:border-red/60 hover:text-white")
               }
             >
               <Check size={14} />
               <span>{done ? "Marked complete" : "Mark lesson complete"}</span>
             </button>
+          </div>
+        ) : null}
+      </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={isFirst}
-                onClick={function () {
-                  onNavigate("/lesson/" + (lesson.id - 1));
-                }}
-                className="btn h-9 disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <ArrowLeft size={13} />
-                <span>Previous</span>
-              </button>
-              <button
-                type="button"
-                disabled={isLast}
-                onClick={function () {
-                  onNavigate("/lesson/" + (lesson.id + 1));
-                }}
-                className="btn h-9 disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <span>Next</span>
-                <ArrowRight size={13} />
-              </button>
-            </div>
+      <div className="shrink-0 border-t border-hairline px-4 py-3 sm:px-5 lg:px-6">
+        <div className="mb-2">
+          <div className="mb-1.5 flex items-center justify-between gap-3 text-[10px] uppercase tracking-wide text-muted">
+            <span className="truncate">{step.label}</span>
+            <span className="shrink-0">
+              {stepIndex + 1}/{steps.length}:{" "}
+              {stepIndex === steps.length - 1
+                ? "last step"
+                : steps.length - stepIndex - 1 + " steps left"}
+            </span>
+          </div>
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-panel2"
+            role="progressbar"
+            aria-label="Lesson step progress"
+            aria-valuemin={1}
+            aria-valuemax={steps.length}
+            aria-valuenow={stepIndex + 1}
+          >
+            <div
+              className="h-full rounded-full bg-red transition-[width] duration-300"
+              style={{ width: ((stepIndex + 1) / steps.length) * 100 + "%" }}
+            />
           </div>
         </div>
-      )}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <button
+            type="button"
+            disabled={stepIndex === 0 && !prevLesson}
+            onClick={function () {
+              if (stepIndex > 0) goToStep(stepIndex - 1);
+              else if (prevLesson) onNavigate("/lesson/" + prevLesson.id);
+            }}
+            className="flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-panel border border-hairline px-3 text-[10px] uppercase tracking-wide text-muted transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <ArrowLeft size={12} className="shrink-0" />
+            <span className="truncate">{backLabel}</span>
+          </button>
+          <span className="px-1 text-[10px] text-muted" aria-hidden="true">
+            {stepIndex + 1}/{steps.length}
+          </span>
+          <button
+            type="button"
+            disabled={stepIndex === steps.length - 1 && !nextLesson}
+            onClick={function () {
+              if (stepIndex < steps.length - 1) goToStep(stepIndex + 1);
+              else if (nextLesson) onNavigate("/lesson/" + nextLesson.id);
+            }}
+            className="btn btn-red flex h-11 min-w-0 items-center justify-center gap-1.5 px-3 text-[10px] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <span className="truncate">{nextLabel}</span>
+            <ArrowRight size={12} className="shrink-0" />
+          </button>
+        </div>
+      </div>
     </article>
   );
 }

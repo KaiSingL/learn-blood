@@ -73,8 +73,8 @@ export default function Cheatsheet() {
         })}
       </div>
 
-      <div className="hidden overflow-hidden rounded-panel border border-hairline bg-surface md:block">
-        <div className="grid grid-cols-[1.15fr_1.4fr_1.1fr_64px] items-center border-b border-hairline bg-panel/60 px-4 py-2.5 text-[10px] uppercase tracking-[0.14em] text-muted">
+      <div className="hidden overflow-hidden border-y border-hairline md:block">
+        <div className="grid grid-cols-[1.15fr_1.4fr_1.1fr_64px] items-center border-b border-hairline px-4 py-2.5 text-[10px] uppercase tracking-[0.14em] text-muted">
           <div>Syntax</div>
           <div>Meaning</div>
           <div>Example</div>
@@ -85,7 +85,7 @@ export default function Cheatsheet() {
             return (
               <div
                 key={row.syntax + index}
-                className="grid grid-cols-[1.15fr_1.4fr_1.1fr_64px] items-start gap-3 px-4 py-3 text-[12px] leading-[1.55] transition-colors hover:bg-panel/30"
+                className="grid grid-cols-[1.15fr_1.4fr_1.1fr_64px] items-start gap-3 px-4 py-3 text-[12px] leading-[1.8] transition-colors "
               >
                 <div className="break-words text-pink">{row.syntax}</div>
                 <div className="text-ink/85">
@@ -117,7 +117,7 @@ export default function Cheatsheet() {
       <div className="space-y-2.5 md:hidden">
         {rows.map(function (row, index) {
           return (
-            <div key={row.syntax + index} className="rounded-panel border border-hairline bg-surface p-4">
+            <div key={row.syntax + index} className="border-t border-hairline py-4">
               <div className="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.12em]">
                 <span className="text-purple">{row.cat}</span>
                 <button
@@ -131,10 +131,10 @@ export default function Cheatsheet() {
                 </button>
               </div>
               <div className="break-words text-[12.5px] font-medium text-pink">{row.syntax}</div>
-              <p className="mt-2 text-[12px] leading-[1.6] text-ink/85">
+              <p className="mt-2 text-[12px] leading-[1.85] text-ink/85">
                 <Prose text={row.meaning} />
               </p>
-              <div className="mt-2.5 break-words rounded-panel border border-hairline-soft bg-ground p-2.5 text-[11.5px] text-yellow/90">
+              <div className="mt-2.5 break-words py-1 text-[11.5px] text-yellow/90">
                 {row.example}
               </div>
             </div>

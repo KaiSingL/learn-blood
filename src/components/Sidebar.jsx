@@ -67,7 +67,7 @@ export default function Sidebar({ route, progress, onOpenPalette, onResetAll }) 
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Course">
+      <nav className="scrollbar-auto-hide flex-1 overflow-y-auto px-3 py-4" aria-label="Course">
         <div className="space-y-1">
           {PRIMARY_NAV.map(function (item) {
             return (
@@ -144,7 +144,7 @@ export default function Sidebar({ route, progress, onOpenPalette, onResetAll }) 
           })}
         </div>
 
-        <div className="mt-5 rounded-panel border border-hairline bg-panel/45 p-3">
+        <div className="mt-5 border-t border-hairline-soft pt-3">
           <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-[0.12em]">
             <span className="text-muted">Progress</span>
             <span className="text-ink">
@@ -156,15 +156,14 @@ export default function Sidebar({ route, progress, onOpenPalette, onResetAll }) 
             <span className="text-faint">
               {done === LESSONS.length ? "All lessons done" : "Track as you read"}
             </span>
-            {done > 0 ? (
-              <button
-                type="button"
-                onClick={onResetAll}
-                className="uppercase tracking-wider text-muted transition-colors hover:text-red"
-              >
-                Reset
-              </button>
-            ) : null}
+            <button
+              type="button"
+              onClick={onResetAll}
+              className="uppercase tracking-wider text-muted transition-colors hover:text-red"
+              aria-label="Reset all progress, answers, models, and reviews"
+            >
+              Reset all
+            </button>
           </div>
         </div>
       </nav>

@@ -13,7 +13,7 @@ export function PageHeader({ eyebrow, title, subtitle, aside }) {
             {title}
           </h1>
           {subtitle ? (
-            <p className="mt-3 max-w-prose text-[13.5px] leading-[1.7] text-muted">
+            <p className="mt-3 max-w-prose text-[13.5px] leading-[1.85] text-muted">
               <Prose text={subtitle} />
             </p>
           ) : null}

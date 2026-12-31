@@ -19,7 +19,7 @@ export default function Rules() {
           return (
             <article
               key={item.id}
-              className="rounded-card border border-hairline bg-surface p-5 lg:p-6"
+              className="border-t border-hairline py-6 first:border-t-0 first:pt-0"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
@@ -34,7 +34,7 @@ export default function Rules() {
               </div>
 
               <h2 className="mt-3 text-[16px] font-semibold text-white">{item.title}</h2>
-              <p className="mt-2 max-w-prose text-[13px] leading-[1.7] text-ink/85">
+              <p className="mt-2 max-w-prose text-[13px] leading-[1.9] text-ink/85">
                 <Prose text={item.summary} />
               </p>
 
@@ -47,10 +47,10 @@ export default function Rules() {
         })}
       </div>
 
-      <div className="flex flex-col justify-between gap-4 rounded-panel border border-hairline bg-panel/45 p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-t border-hairline py-5 sm:flex-row sm:items-center">
         <div>
           <div className="text-[10.5px] uppercase tracking-[0.14em] text-yellow">Next step</div>
-          <p className="mt-1 text-[13px] leading-[1.6] text-ink/85">
+          <p className="mt-1 text-[13px] leading-[1.85] text-ink/85">
             Walk through all twelve lessons to see each feature in complete, checked snippets.
           </p>
         </div>

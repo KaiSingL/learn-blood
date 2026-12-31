@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { CHEATSHEET, CHEATSHEET_CATEGORIES, filterCheatsheet } from "../src/data/cheatsheet.js";
 import { getLesson, LESSONS } from "../src/data/lessons.js";
 import { OVERVIEW_BULLETS, RUST_DIFFS } from "../src/data/rules.js";
+import { EXERCISES, INLINE_CHECKS, MYSTERIES } from "../src/data/learning.js";
 
 const EM_DASH = "\u2014";
 
@@ -128,6 +129,29 @@ describe("cheatsheet and vs-Rust data", function () {
       expect(OVERVIEW_BULLETS[i].label.trim().length).toBeGreaterThan(0);
       expect(OVERVIEW_BULLETS[i].text.trim().length).toBeGreaterThan(10);
       assertNoEmDash("Overview bullet " + i, OVERVIEW_BULLETS[i].text);
+    }
+  });
+});
+
+describe("learning loop content", function () {
+  test("every lesson has a mystery, four inline checks, and an exercise, em-dash free", function () {
+    for (const lesson of LESSONS) {
+      const mystery = MYSTERIES[lesson.id];
+      expect(mystery.q.length).toBeGreaterThan(20);
+      expect(mystery.choices.length).toBe(3);
+      expect(mystery.why.length).toBeGreaterThan(20);
+      assertNoEmDash("Mystery " + lesson.id, mystery.q + mystery.why + mystery.choices.join(" "));
+
+      const checks = INLINE_CHECKS[lesson.id];
+      expect(checks.length).toBe(lesson.sections.length);
+      for (const check of checks) {
+        expect(check.choices.length).toBe(3);
+        expect(check.answer).toBe(0);
+        assertNoEmDash("Inline check " + lesson.id, check.q + check.why + check.choices.join(" "));
+      }
+
+      expect(EXERCISES[lesson.id].length).toBeGreaterThan(40);
+      assertNoEmDash("Exercise " + lesson.id, EXERCISES[lesson.id]);
     }
   });
 });

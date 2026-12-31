@@ -2,74 +2,58 @@ import { useEffect } from "react";
 import { LESSONS } from "../data/lessons.js";
 import { countDone } from "../lib/progress.js";
 import LessonCard from "./LessonCard.jsx";
-import { PageHeader, ProgressBar } from "./PageHeader.jsx";
+import { ProgressBar } from "./PageHeader.jsx";
 
+// One lesson per page. Switching lessons belongs to the desktop sidebar and
+// the mobile menu, so the reading surface never carries all 12 cards and
+// there is no section header above the lesson.
 export default function Lessons({ route, progress, onNavigate }) {
-  const lessonId = route.path === "/lesson" && route.param ? Number(route.param) : null;
+  const requestedId = route.path === "/lesson" && route.param ? Number(route.param) : null;
+  const requested = LESSONS.find(function (lesson) {
+    return lesson.id === requestedId;
+  });
+  const firstIncomplete = LESSONS.find(function (lesson) {
+    return !progress.isDone(lesson.id);
+  });
+  const lesson = requested || firstIncomplete || LESSONS[0];
+  const index = LESSONS.indexOf(lesson);
+  const done = countDone(
+    progress.completed,
+    LESSONS.map(function (item) {
+      return item.id;
+    })
+  );
 
   useEffect(
     function () {
-      if (lessonId === null || typeof document === "undefined") return;
-      const node = document.getElementById("lesson-" + lessonId);
-      if (node && typeof node.scrollIntoView === "function") {
-        node.scrollIntoView({ behavior: "auto", block: "start" });
-      }
+      if (!requested) onNavigate("/lesson/" + lesson.id);
     },
-    [lessonId]
+    [requested, lesson.id, onNavigate]
   );
 
-  const ids = LESSONS.map(function (lesson) {
-    return lesson.id;
-  });
-  const done = countDone(progress.completed, ids);
-
-  function toggle(lesson) {
-    if (lessonId === lesson.id) {
-      onNavigate("/lessons");
-      return;
-    }
-    onNavigate("/lesson/" + lesson.id);
-  }
-
   return (
-    <div>
-      <PageHeader
-        eyebrow={"Section 02 / " + LESSONS.length + " lessons"}
-        title="Blood, step by step"
-        subtitle="Each lesson shows real code from blood-lang.org or the Blood guide, a short breakdown, a takeaway list, and a predict/spot-it check. Code blocks are read-only with Copy."
-        aside={
-          <div className="w-full rounded-panel border border-hairline bg-panel/45 p-3 lg:w-[220px]">
-            <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-[0.12em]">
-              <span className="text-muted">Completed</span>
-              <span className="text-white">
-                {done} / {LESSONS.length}
-              </span>
-            </div>
-            <ProgressBar value={done} total={LESSONS.length} label="Lessons completed" />
-            <div className="mt-2 text-[10px] text-faint">
-              {done === LESSONS.length ? "Every lesson checked off" : "Select a card to open"}
-            </div>
-          </div>
-        }
-      />
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-4 px-4 sm:px-1">
+        <div className="text-[10px] uppercase tracking-[0.14em] text-muted">
+          Lesson {lesson.id} of {LESSONS.length}
+        </div>
+        <div className="flex w-[180px] items-center gap-3">
+          <ProgressBar value={done} total={LESSONS.length} label="Lessons completed" />
+          <span className="shrink-0 text-[10px] text-muted">
+            {done} / {LESSONS.length}
+          </span>
+        </div>
+      </div>
 
-      <div className="space-y-3">
-        {LESSONS.map(function (lesson, index) {
-          return (
-            <LessonCard
-              key={lesson.id}
-              lesson={lesson}
-              expanded={lessonId === lesson.id}
-              onToggle={function () {
-                toggle(lesson);
-              }}
-              progress={progress}
-              onNavigate={onNavigate}
-              isFirst={index === 0}
-              isLast={index === LESSONS.length - 1}
-            />
-          );
-        })}
+      <div className="min-h-0 flex-1">
+        <LessonCard
+          key={lesson.id}
+          lesson={lesson}
+          progress={progress}
+          onNavigate={onNavigate}
+          prevLesson={index > 0 ? LESSONS[index - 1] : null}
+          nextLesson={index < LESSONS.length - 1 ? LESSONS[index + 1] : null}
+        />
       </div>
     </div>
   );

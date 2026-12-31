@@ -12,22 +12,27 @@ Working guide for maintaining and extending the Learn Blood course site.
 - `src/data/cheatsheet.js`: syntax reference rows linked back to lessons.
 - `src/data/rules.js`: "What is different from Rust" items and overview summary bullets.
 - `src/data/nav.js`: sidebar and mobile navigation groups.
+- `src/data/learning.js`: one mystery, four inline checks, and one exercise prompt per lesson, derived only from facts already taught in `lessons.js`. Never invent Blood syntax or APIs here.
+- `src/data/diagrams.js`: one Mermaid flowchart per lesson, rendered by Pele from CDN with source fallback.
 - `src/lib/`:
   - `router.js`: hash router (`#/` , `#/rules`, `#/lessons`, `#/lesson/:id`, `#/cheatsheet`).
   - `progress.js` & `useProgress.js`: localStorage lesson completion state.
-  - `quizStorage.js`: localStorage persistence for quiz answers.
+  - `quizStorage.js`: localStorage persistence for quiz answers. Picks live under a `-shuffled-v1` id because choices are deterministically shuffled (`quizShuffle.js`); pre-shuffle indices must never be reused.
+  - `learningLoop.js`: My model storage plus spaced review queue (1, 3, 7, 14, 30 days) for missed questions and saved models.
+  - `stepStorage.js`: per-lesson focused-step position and exercise self-check ticks.
   - `prose.jsx`: renders inline backtick code spans inside prose strings.
   - `highlight.jsx`: lightweight Blood and x86-64 assembly syntax highlighter.
-- `src/components/`: UI views and reusable blocks (`Overview`, `Rules`, `Lessons`, `LessonCard`, `Cheatsheet`, `SearchPalette`, `Sidebar`, `MobileNav`, `CodeBlock`, `Quiz`, `Kbd`, `PageHeader`, `Footer`).
+- `src/components/`: UI views and reusable blocks (`Overview`, `Rules`, `Lessons`, `LessonCard`, `LearningLoop`, `Diagram`, `Cheatsheet`, `SearchPalette`, `Sidebar`, `MobileNav`, `CodeBlock`, `Quiz`, `Kbd`, `PageHeader`, `Footer`). Lessons are one per page with focused steps (Mystery, Usage first, Concepts, Exercise, Rules, Check, My model), fixed viewport with internal scroll, segmented plus bottom progress, and named Back/Next. Footer renders on the home page only.
 - `tests/`:
-  - `content.test.js`: verifies all 12 lessons, required fields, non-empty code strings, valid quiz indices, and absence of em dashes.
+  - `content.test.js`: verifies all 12 lessons, required fields, non-empty code strings, valid quiz indices, learning-loop content, and absence of em dashes.
   - `smoke.test.jsx`: server-renders `App` and major pages, verifies router/progress helpers, and checks `dist/index.html` when built.
+  - `learningLoop.test.js`, `quizShuffle.test.js`, `diagrams.test.js`: review scheduling, deterministic shuffle spread, Pele diagrams, and auto-hide scrollbars on every scrollable area.
 
 ## Content-honesty rules (non-negotiable)
 
 1. **Source every snippet.** Every Blood code sample must come from `https://blood-lang.org/` (including its checked `*.blood.txt` examples) or `https://github.com/anomalyco/blood` (`docs/guide/*.md`, `docs/blood-style.md`, `docs/blood-defaults.md`, `docs/targets.md`, `README.md`), verbatim or minimally trimmed. Never invent Blood syntax, standard library functions, or APIs. If an API cannot be sourced, omit it.
 2. **Keep the pre-alpha status clear.** Blood is early pre-alpha with unaudited cryptography/TLS and no backward compatibility before 1.0. Keep the disclaimer visible on the Overview page with links to `blood-lang.org` and `github.com/anomalyco/blood`.
-3. **Never fake a compiler or playground.** Code blocks are read-only with a Copy button only. Do not add a Run button unless a real Blood compiler target is wired in.
+3. **Never fake a compiler or playground.** Code blocks are read-only with a Copy button only. Do not add a Run button unless a real Blood compiler target is wired in. Exercise checking is a truthful self-check only: criteria ticks are self-reported and nothing grades Blood code.
 4. **Stay accurate on platform support.** Do not claim OS or browser support beyond what `blood-lang.org` and `docs/targets.md` state (macOS Apple Silicon, Linux, browser WebAssembly / `ui.web`).
 5. **Copy style.** Plain English, short paragraphs, no emoji, and no em dashes (`\u2014`). Use inline backticks for code inside prose strings.
 
@@ -37,3 +42,7 @@ Working guide for maintaining and extending the Learn Blood course site.
 2. Add or edit the lesson object in `src/data/lessons.js` with `id`, `title`, `tagline`, `source`, `hero`, `sections` (`{ heading, body, code?, lang? }`), `quiz` (`{ q, choices, answer, why }`), and `checklist`.
 3. Update `src/data/cheatsheet.js` if the lesson introduces new syntax rows, and update `tests/content.test.js` if the lesson count changes.
 4. Run `bun run build && bun test` before committing.
+
+## UI/UX standards
+
+Follow the `leon_uiux_taste` skill: one focused step at a time, fixed viewport with internal content scroll, always-visible progress with named Back/Next, flattened same-background surfaces, mobile full width, idle-hidden scrollbars in every scrollable area (sidebar, mobile drawer, search results, lesson body, diagrams) revealed on hover/focus/active, continuous selection across inline code, readable line height, and Mermaid/Pele diagrams with a centered full-screen zoom modal (portal, keyboard and wheel zoom, source fallback).

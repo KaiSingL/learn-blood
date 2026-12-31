@@ -8,7 +8,7 @@ import { navigate } from "../lib/router.js";
 import { Kbd } from "./Kbd.jsx";
 import { ProgressBar } from "./PageHeader.jsx";
 
-export default function MobileNav({ open, onOpen, onClose, route, progress, onOpenPalette }) {
+export default function MobileNav({ open, onOpen, onClose, route, progress, onOpenPalette, onResetAll }) {
   useEffect(
     function () {
       if (!open || typeof document === "undefined") return undefined;
@@ -81,7 +81,7 @@ export default function MobileNav({ open, onOpen, onClose, route, progress, onOp
             onClick={onClose}
           />
           <div
-            className="anim-slide-in-left relative flex h-full w-[min(320px,88vw)] flex-col overflow-y-auto border-r border-hairline bg-ground pb-10"
+            className="anim-slide-in-left relative flex h-full w-[min(320px,88vw)] flex-col scrollbar-auto-hide overflow-y-auto border-r border-hairline bg-ground pb-10"
             style={{ paddingTop: "var(--safe-top)" }}
           >
             <div className="flex h-14 items-center justify-between border-b border-hairline px-4">
@@ -171,7 +171,7 @@ export default function MobileNav({ open, onOpen, onClose, route, progress, onOp
                 })}
               </div>
 
-              <div className="mt-5 rounded-panel border border-hairline bg-panel/45 p-3">
+              <div className="mt-5 border-t border-hairline-soft pt-3">
                 <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-[0.12em]">
                   <span className="text-muted">Progress</span>
                   <span className="text-ink">
@@ -179,6 +179,19 @@ export default function MobileNav({ open, onOpen, onClose, route, progress, onOp
                   </span>
                 </div>
                 <ProgressBar value={done} total={LESSONS.length} label="Lessons completed" />
+                {onResetAll ? (
+                  <button
+                    type="button"
+                    onClick={function () {
+                      onResetAll();
+                      onClose();
+                    }}
+                    className="mt-2.5 text-[10px] uppercase tracking-wider text-muted transition-colors hover:text-red"
+                    aria-label="Reset all progress, answers, models, and reviews"
+                  >
+                    Reset all
+                  </button>
+                ) : null}
               </div>
             </nav>
           </div>

@@ -200,7 +200,7 @@ export default function SearchPalette({ open, onClose, onNavigate }) {
           <Kbd>Esc</Kbd>
         </div>
 
-        <div id="search-results" role="listbox" className="max-h-[56vh] overflow-y-auto p-2">
+        <div id="search-results" role="listbox" className="scrollbar-auto-hide max-h-[56vh] overflow-y-auto p-2">
           {results.length === 0 ? (
             <div className="px-4 py-10 text-center text-[12px] text-muted">
               No matches for "{query}".

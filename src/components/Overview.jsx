@@ -2,10 +2,12 @@ import { AlertTriangle, ArrowRight, Check, ChevronRight, ExternalLink, Terminal 
 import { CHEATSHEET } from "../data/cheatsheet.js";
 import { LESSONS } from "../data/lessons.js";
 import { OVERVIEW_BULLETS } from "../data/rules.js";
+import { dueReviews, readLearningLoop } from "../lib/learningLoop.js";
 import { countDone } from "../lib/progress.js";
 import { Prose } from "../lib/prose.jsx";
 import { navigate } from "../lib/router.js";
 import CodeBlock from "./CodeBlock.jsx";
+import { ReviewQueue } from "./LearningLoop.jsx";
 import { ProgressBar } from "./PageHeader.jsx";
 
 const HERO_SNIPPET = `fn save_note(path: str, body: [u8]) -> u64
@@ -20,6 +22,8 @@ export default function Overview({ progress }) {
     return lesson.id;
   });
   const done = countDone(progress.completed, ids);
+  const dueCount =
+    typeof window === "undefined" ? 0 : dueReviews(readLearningLoop(window.localStorage)).length;
   const next = (function () {
     for (let i = 0; i < LESSONS.length; i += 1) {
       if (!progress.isDone(LESSONS[i].id)) return LESSONS[i];
@@ -39,7 +43,7 @@ export default function Overview({ progress }) {
           Learn <span className="text-red">Blood</span>
         </h1>
 
-        <p className="mt-5 max-w-[58ch] text-[14.5px] leading-[1.7] text-ink/90 lg:text-[15.5px]">
+        <p className="mt-5 max-w-[58ch] text-[14.5px] leading-[1.85] text-ink/90 lg:text-[15.5px]">
           A fast systems language for building anything: memory-safe with typed effects and
           built-in verification, no garbage collector, and a native UI library.
         </p>
@@ -51,7 +55,7 @@ export default function Overview({ progress }) {
         >
           <div className="flex flex-wrap items-start gap-3">
             <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red" />
-            <div className="min-w-0 flex-1 space-y-1.5 text-[12px] leading-[1.6]">
+            <div className="min-w-0 flex-1 space-y-1.5 text-[12px] leading-[1.8]">
               <p className="font-semibold text-white">
                 Early pre-alpha: not for production.
               </p>
@@ -84,17 +88,17 @@ export default function Overview({ progress }) {
         </div>
 
         <div className="mt-6 grid grid-cols-3 gap-3">
-          <div className="rounded-panel border border-hairline bg-panel/45 p-4">
+          <div className="rounded-panel border border-hairline p-4">
             <div className="text-[22px] font-bold leading-none text-white">{LESSONS.length}</div>
             <div className="mt-2 text-[10px] uppercase tracking-[0.12em] text-muted">Lessons</div>
           </div>
-          <div className="rounded-panel border border-hairline bg-panel/45 p-4">
+          <div className="rounded-panel border border-hairline p-4">
             <div className="text-[22px] font-bold leading-none text-white">{CHEATSHEET.length}</div>
             <div className="mt-2 text-[10px] uppercase tracking-[0.12em] text-muted">
               Syntax rows
             </div>
           </div>
-          <div className="rounded-panel border border-hairline bg-panel/45 p-4">
+          <div className="rounded-panel border border-hairline p-4">
             <div className="text-[22px] font-bold leading-none text-red">0</div>
             <div className="mt-2 text-[10px] uppercase tracking-[0.12em] text-muted">
               GC / lifetimes
@@ -102,28 +106,43 @@ export default function Overview({ progress }) {
           </div>
         </div>
 
-        <div className="mt-5 rounded-panel border border-hairline bg-surface p-4">
+        <div className="mt-5 rounded-panel border border-hairline p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <div className="text-[10px] uppercase tracking-[0.14em] text-muted">
-                {done === 0
-                  ? "Start at lesson 01"
-                  : done === LESSONS.length
-                    ? "All lessons marked complete"
-                    : "Continue reading"}
+                {dueCount > 0
+                  ? "Your next two minutes"
+                  : done === 0
+                    ? "Start at lesson 01"
+                    : done === LESSONS.length
+                      ? "All lessons marked complete"
+                      : "Continue reading"}
               </div>
               <div className="mt-1 truncate text-[13px] font-medium text-white">
-                {String(next.id).padStart(2, "0")}. {next.title}
+                {dueCount > 0
+                  ? "Retrieve " +
+                    dueCount +
+                    (dueCount === 1 ? " memory" : " memories") +
+                    " before rereading."
+                  : String(next.id).padStart(2, "0") +
+                    ". " +
+                    next.title +
+                    ": mystery first, predict, then read."}
               </div>
             </div>
             <button
               type="button"
               onClick={function () {
-                navigate("/lesson/" + next.id);
+                if (dueCount > 0) {
+                  const queue = document.getElementById("review-queue");
+                  if (queue) queue.scrollIntoView({ behavior: "smooth", block: "start" });
+                } else {
+                  navigate("/lesson/" + next.id);
+                }
               }}
               className="btn btn-red h-9 shrink-0 px-4"
             >
-              <span>{done === 0 ? "Start course" : "Continue"}</span>
+              <span>{dueCount > 0 ? "Review now" : done === 0 ? "Start course" : "Continue"}</span>
               <ArrowRight size={13} />
             </button>
           </div>
@@ -135,13 +154,15 @@ export default function Overview({ progress }) {
           </div>
         </div>
 
-        <div className="mt-5 flex items-start gap-2.5 rounded-panel border border-hairline-soft bg-surface/60 px-3.5 py-2.5 text-[11.5px] leading-[1.6] text-muted">
+        <div className="mt-5 flex items-start gap-2.5 rounded-panel border border-hairline-soft px-3.5 py-2.5 text-[11.5px] leading-[1.8] text-muted">
           <Terminal size={14} className="mt-0.5 shrink-0 text-purple" />
           <p>
             <Prose text="There is no in-browser Blood compiler. Every code block is read-only with a Copy button so you can paste it into a local project (`blood new hello && blood test`)." />
           </p>
         </div>
       </section>
+
+      <ReviewQueue />
 
       <section className="space-y-5 border-b border-hairline pb-10">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -167,14 +188,14 @@ export default function Overview({ progress }) {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-          <ul className="divide-y divide-hairline-soft rounded-panel border border-hairline bg-panel/35">
+          <ul className="divide-y divide-hairline-soft border-y border-hairline">
             {OVERVIEW_BULLETS.map(function (item) {
               return (
                 <li key={item.label} className="px-4 py-3.5">
                   <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-red">
                     {item.label}
                   </div>
-                  <p className="mt-1 text-[12.5px] leading-[1.6] text-ink/85">
+                  <p className="mt-1 text-[12.5px] leading-[1.8] text-ink/85">
                     <Prose text={item.text} />
                   </p>
                 </li>
@@ -184,7 +205,7 @@ export default function Overview({ progress }) {
 
           <div className="space-y-3">
             <CodeBlock label="Effects + failures in one signature" code={HERO_SNIPPET} />
-            <div className="rounded-panel border border-hairline bg-panel/45 p-4 text-[12px] leading-[1.65] text-muted">
+            <div className="rounded-panel border border-hairline p-4 text-[12px] leading-[1.85] text-muted">
               <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-yellow">
                 Platforms
               </div>
@@ -229,7 +250,7 @@ export default function Overview({ progress }) {
                 onClick={function () {
                   navigate("/lesson/" + lesson.id);
                 }}
-                className="group flex items-start gap-3 rounded-panel border border-hairline bg-surface p-3.5 text-left transition-colors hover:border-red/60 hover:bg-panel/45"
+                className="group flex items-start gap-3 rounded-panel border border-hairline p-3.5 text-left transition-colors hover:border-red/60"
               >
                 <span
                   className={
@@ -245,7 +266,7 @@ export default function Overview({ progress }) {
                   <span className="block truncate text-[13px] font-semibold text-white">
                     {lesson.title}
                   </span>
-                  <span className="mt-1 block line-clamp-2 text-[11.5px] leading-[1.5] text-muted">
+                  <span className="mt-1 block line-clamp-2 text-[11.5px] leading-[1.7] text-muted">
                     {lesson.tagline}
                   </span>
                 </span>

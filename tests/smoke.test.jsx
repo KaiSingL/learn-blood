@@ -41,8 +41,12 @@ describe("app smoke tests", function () {
         onNavigate={function () {}}
       />
     );
-    expect(lessonHtml).toContain("save_note");
-    expect(lessonHtml).toContain("MemFs");
+    expect(lessonHtml).toContain("Lesson 6 of 12");
+    expect(lessonHtml).toContain("Step 1 of 10: Mystery");
+    expect(lessonHtml).toContain("Mystery first: predict before you read");
+    expect(lessonHtml).toContain("Next: Usage first");
+    expect(lessonHtml).toContain("Back: Lesson 5");
+    expect(lessonHtml).not.toContain("Blood, step by step");
 
     const rulesHtml = renderToStaticMarkup(<Rules />);
     expect(rulesHtml).toContain("Blood vs Rust");

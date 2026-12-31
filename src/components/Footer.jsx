@@ -13,12 +13,22 @@ export default function Footer() {
             <BloodDrop className="h-4 w-4" />
             <span className="wordmark text-[18px] text-white">LEARN BLOOD</span>
           </div>
-          <p className="max-w-[52ch] text-[11.5px] leading-[1.65] text-muted">
+          <p className="max-w-[52ch] text-[11.5px] leading-[1.85] text-muted">
             Early pre-alpha language course. Code samples are sourced from blood-lang.org and the
             official Blood repository guide. Cryptography and TLS in Blood are unaudited; do not
             use Blood in production.
           </p>
           <div className="flex flex-wrap items-center gap-3 text-[11px] uppercase tracking-[0.08em]">
+            <button
+              type="button"
+              onClick={function () {
+                navigate("/");
+              }}
+              className="text-muted transition-colors hover:text-white"
+            >
+              Home
+            </button>
+            <span className="text-faint">/</span>
             <button
               type="button"
               onClick={function () {
@@ -51,7 +61,7 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="space-y-2 text-[11px] leading-[1.7] text-muted sm:text-right">
+        <div className="space-y-2 text-[11px] leading-[1.85] text-muted sm:text-right">
           <div>
             {LESSONS.length} lessons / {CHEATSHEET.length} syntax entries
           </div>

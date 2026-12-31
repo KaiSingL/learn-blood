@@ -57,11 +57,11 @@ export default function CodeBlock({ code, label, lang = "blood", className = "" 
   return (
     <div
       className={
-        "relative overflow-hidden rounded-panel border border-hairline bg-surface " + className
+        "relative overflow-hidden rounded-panel border border-hairline bg-ground " + className
       }
     >
       {label ? (
-        <div className="flex items-center justify-between gap-2 border-b border-hairline bg-panel/50 px-3 py-2">
+        <div className="flex items-center justify-between gap-2 border-b border-hairline-soft px-3 py-2">
           <span className="truncate text-[10px] uppercase tracking-[0.14em] text-muted">
             {label}
           </span>
@@ -72,7 +72,7 @@ export default function CodeBlock({ code, label, lang = "blood", className = "" 
           {copyBtn}
         </div>
       )}
-      <pre className="code whitespace-pre-wrap break-words p-3.5 text-[12.5px] leading-[1.68] text-ink lg:p-4">
+      <pre className="code whitespace-pre-wrap break-words p-3.5 text-[12.5px] leading-[1.8] text-ink lg:p-4">
         <code>{highlight(code, lang)}</code>
       </pre>
     </div>
