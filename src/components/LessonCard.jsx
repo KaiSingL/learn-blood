@@ -16,14 +16,29 @@ import {
 import CodeBlock from "./CodeBlock.jsx";
 import Diagram from "./Diagram.jsx";
 import { MyModel, MysteryPrediction, recordQuizAnswer } from "./LearningLoop.jsx";
+import { ProgressBar } from "./PageHeader.jsx";
 import Quiz from "./Quiz.jsx";
 
 // One focused step at a time: Mystery, Usage first, one Concept per step,
 // Exercise, Rules, Check, My model. Title, segmented progress, and the
 // Back/Next bar stay fixed while only the middle content scrolls.
-// Mobile chrome budget: tagline and done badge hide below sm, the segmented
-// row is the only top progress, and the bottom bar carries one progress line.
-export default function LessonCard({ lesson, progress, onNavigate, prevLesson, nextLesson }) {
+// Mobile chrome budget: tagline and done badge hide below sm, course
+// progress (completed/total plus a compact bar) is merged into the title
+// header row instead of its own Lesson x/y layer above the card, the
+// segmented row is the only visible step progress, and the bottom bar is
+// Back/Next only, with no duplicate progress label or count above it (the
+// step position stays as a screen-reader-only live status). Merging gives
+// the removed rows height back to content, and shows course progress on
+// mobile at no extra height.
+export default function LessonCard({
+  lesson,
+  progress,
+  courseDone,
+  courseTotal,
+  onNavigate,
+  prevLesson,
+  nextLesson,
+}) {
   const steps = [
     { id: "mystery", label: "Mystery" },
     { id: "usage", label: "Usage first" },
@@ -187,7 +202,7 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
           >
             {String(lesson.id).padStart(2, "0")}
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1
               title={lesson.title}
               className="flex min-w-0 items-center gap-2 text-[15px] font-semibold leading-[1.35] text-white sm:flex-wrap sm:text-[16px] sm:leading-[1.3] lg:text-[17px]"
@@ -203,6 +218,24 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
             <p className="mt-1 hidden max-w-prose text-[12.5px] leading-[1.7] text-muted sm:block">
               <Prose text={lesson.tagline} />
             </p>
+          </div>
+          <div
+            className="flex shrink-0 items-center gap-2 self-center sm:self-start sm:pt-1"
+            title={"Lessons completed: " + courseDone + " of " + courseTotal}
+          >
+            <span className="text-[10px] leading-none tabular-nums text-muted">
+              <span aria-hidden="true">
+                {courseDone}/{courseTotal}
+                <span className="hidden sm:inline"> done</span>
+              </span>
+              <span className="sr-only">
+                Lessons completed: {courseDone} of {courseTotal}. Lesson {lesson.id} of{" "}
+                {courseTotal}
+              </span>
+            </span>
+            <div className="w-10 shrink-0 sm:w-20">
+              <ProgressBar value={courseDone} total={courseTotal} label="Lessons completed" />
+            </div>
           </div>
         </div>
 
@@ -581,18 +614,13 @@ export default function LessonCard({ lesson, progress, onNavigate, prevLesson, n
         ) : null}
       </div>
 
-      <div className="lesson-bottom-bar shrink-0 border-t border-hairline px-4 pt-2 sm:px-5 sm:pt-3 lg:px-6">
-        <div className="mb-1.5 flex items-center justify-between gap-3 text-[10px] uppercase leading-[1.5] tracking-wide text-muted">
-          <span className="min-w-0 truncate">
-            Step {stepIndex + 1} of {steps.length}: {step.label}
-          </span>
-          <span className="hidden lg:block">Left and right arrows move</span>
-          <span className="shrink-0">
-            {stepIndex === steps.length - 1
-              ? "last step"
-              : steps.length - stepIndex - 1 + " steps left"}
-          </span>
-        </div>
+      <div className="lesson-bottom-bar shrink-0 border-t border-hairline px-4 pt-2 sm:px-5 lg:px-6">
+        <span className="sr-only" aria-live="polite">
+          Step {stepIndex + 1} of {steps.length}: {step.label},{" "}
+          {stepIndex === steps.length - 1
+            ? "last step"
+            : steps.length - stepIndex - 1 + " steps left"}
+        </span>
         <div className="grid grid-cols-2 items-center gap-2">
           <button
             type="button"
